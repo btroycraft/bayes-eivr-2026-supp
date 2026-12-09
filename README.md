@@ -10,6 +10,7 @@ of the paper). A Lean formalization of results of the paper is planned for this 
 |---|---|
 | `sims/` | Simulation scripts, their helpers, and the committed output of each experiment |
 | `requirements.txt` | Python dependencies |
+| `LICENSE`, `NOTICE` | Apache License 2.0 and copyright notice |
 
 ## Reproducing the simulations
 
@@ -41,3 +42,8 @@ which reproduces ours = 0.031, naive = 0.026, oracle = 0.031. The other committe
 The scripts use only NumPy, SciPy (`special`, `optimize`) and the Python standard library. The software used for
 the committed outputs is not recorded in them; this table was checked with Python 3.13.5, NumPy 2.5.3 and
 SciPy 1.18.1 on Linux x86_64.
+
+## License
+
+Copyright 2026 Benjamin Roycraft, Quynh Vu and Kshitij Khare. Licensed under the Apache License, Version 2.0;
+see `LICENSE` and `NOTICE`.
