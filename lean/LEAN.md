@@ -60,10 +60,9 @@ Build: `lake build` (first build of Mathlib's cache takes a few minutes; later b
   `E₀[J_U]` are explicit formulas proved to be the derivatives along lines.
 - `appE:lem:T`(b) "continuously differentiable on `[0, ∞)`" is encoded as a derivative within `[0, ∞)` at every
   point together with `ContDiffOn ℝ 1`.
-- Cited external results not in Mathlib (the Bobkov–Ledoux log-Sobolev inequality and the Brascamp–Lieb inequality
-  for strongly log-concave measures on convex sets, Herbst's argument, Banach's theorem on symmetric multilinear
-  forms, the chi-square tail bounds of Laurent and Massart, nets on spheres) will be separate lemmas, each
-  marked as external in its docstring and listed below while unproved.
+- The chi-square tail bounds of Laurent and Massart, the Gaussian tail and Mills bounds and the net bounds, which the
+  paper cites, are proved here (`AppB/Tails.lean`, `AppB/Nets.lean`). Any other cited result not in Mathlib will be
+  a separate lemma, marked as external in its docstring and listed below while unproved.
 
 ## Progress by paper label
 
