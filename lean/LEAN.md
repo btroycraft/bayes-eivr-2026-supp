@@ -83,6 +83,11 @@ Build: `lake build` (first build of Mathlib's cache takes a few minutes; later b
 - `appC:lem:identities`(d) holds for every `A` with `S₀ ∪ A ∈ 𝒰` (including `A = ∅`); its Hessian blocks are stated
   entrywise and as the full matrix identity. `appC:lem:schur`: index subsets are decidable predicates (as in `Det.lean`);
   `{(H⁻¹)_{OO}}⁻¹` is `omitCurv O H`; (c) and (d) use only the lower Loewner bound and `λ ≤ λ̄`, and (d) allows `A = ∅`.
+- `ν̄²` (`nuBarSq`) is defined as the generalized Rayleigh supremum `sup_{y≠0} yᵀΨ⋆y / yᵀHy`, which equals
+  `λ₁(H^{-1/2}Ψ⋆H^{-1/2})`; `nuBarSq_eq_sup_sandwich` proves it is the paper's largest ratio
+  `uᵀH⁻¹Ψ⋆H⁻¹u / uᵀH⁻¹u`. `prop:C2` and `C2At` take a general `w > 0` in place of `W`, and the sufficient conditions
+  allow `ε ≥ 0`. In `appC:prop:calibrated`, "`liminf ‖β₀‖ > 0`" is "`c ≤ ‖β₀‖` for some `c > 0`, eventually", and the
+  limit claims are stated along sequences (`‖β₀‖ → 0`; coordinates `j_n ∈ S₀` with `β₀,j_n → 0`).
 - `appE:lem:T`(b) "continuously differentiable on `[0, ∞)`" is encoded as a derivative within `[0, ∞)` at every
   point together with `ContDiffOn ℝ 1`.
 - The chi-square tail bounds of Laurent and Massart, the Gaussian tail and Mills bounds and the net bounds, which the
@@ -126,14 +131,16 @@ Status: **proved** (no `sorry` in the declaration or its dependencies), **partia
 | appC:lem:varcurv | Variance-adjusted curvature | `varcurv`, `varcurv_star` | proved |
 | appC:lem:schur | Schur complements | `omitCurv`, `omitCurv_le_quad`, `exists_quad_eq_omitCurv`, `omitCurv_eq_schur`, `omitCurv_eq_blk_of_all`, `omitCurv_bounds`, `omitCurv_perturb`, `omitCurv_sub` | proved |
 | appC:cor:omission | Bounds on the omission curvature | `omissionCurv`, `omissionCurv₀`, `betaStarO`, `DeltaO`, `xiA`, `cross_block_le`, `omission` | proved |
-| appC:lem:sandwich, appC:prop:calibrated | Variance ratios | | todo |
+| appC:lem:sandwich | Bounds on the variance ratios | `PsiStar`, `sandwich`, `nuBarSq`, `nuBar`, `nuSq`, `nu`, `nuBarSq_eq_sup_sandwich`, `sandwich_le_nuBarSq`, `nuSq_single`, `sandwichC1`, `sandwich_lemma` | proved |
+| appC:prop:calibrated | Variance ratios in a calibrated active block | `calVal`, `calibrated_fixed`, `Problem.calibrated` (constant `calibC`), `calVal_eq`, `calVal_le_one`, `calVal_eq_one_iff`, `Problem.calVal_bdd_away`, `Problem.calVal_tendsto_one`, `Problem.nuSq_sub_calVal_tendsto` | proved |
 | appD:* (7 results) | Pure supermodels | | todo |
 | appE:lem:T | Threshold function | `thr_isGreatest`, `thr_bounds`, `F_minimizer`, `F_hasDerivWithinAt`, `F_hasDerivAt`, `continuous_F_deriv`, `F_contDiffOn`, `F_deriv_ge`, `F_strictMonoOn`, `F_antitoneOn`, `F_ge_iff`, `F_increment`, `lt_sqrt_two_mul_thr`, `thr_monotoneOn_w/ℓ/ν`, `thr_smul`, `sqrt_thr_add_le`, `sqrt_thr_nu_le` | proved |
 | appE:* (other 6) | Supports with omissions | | todo |
 | appF:* (2) | Proof of the principal theorem | | todo |
 | appI:*, appG:lem:norms (7) | The Gaussian design | | todo |
 | appR:* (2) | The regression benchmark | | todo |
-| prop:C2, thm:capped, cor:regimes, cor:schedule, cor:gaussian | Main results | | todo |
+| prop:C2 | A primitive form of the omission rate | `Truth.betaMin`, `propC2C`, `prop_C2`; condition C2 and its uniform form: `C2At`, `C2unifAt`, `Problem.C2`, `Problem.C2unif`, `C2At_of_unif`, `Problem.C2_of_unif` | proved |
+| thm:capped, cor:regimes, cor:schedule, cor:gaussian | Main results | | todo |
 
 Supporting files: `Derivatives.lean` (derivative tensors, `OpBound`, line derivatives, polarization), `Linalg.lean` (Rayleigh quotients, Cauchy–Schwarz, inverse bounds), `Det.lean` (determinant and
 eigenvalue bounds, Schur complements), `OneDim.lean` (Taylor's formula on `[0,1]` with second-derivative bounds),
