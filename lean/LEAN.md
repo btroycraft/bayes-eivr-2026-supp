@@ -75,6 +75,11 @@ Build: `lake build` (first build of Mathlib's cache takes a few minutes; later b
   `matchedC1 = ω^{3/2}(14 + 72(1 + ωB²)(1 + 2ατ_x²/ω))`, `mismatchC1 = 144 ω^{3/2}(κ + τ_x²)(B² + α²/ω)`. Their
   third-derivative and Hessian-Lipschitz bounds hold for every `b`, not only for `‖b − β‖ ≤ 1`; `appC:lem:mismatch`(d)
   needs `δ_D ≤ τ_x²` but not `δ_D ≥ 0`. `F^m` is defined over any finite index type.
+- `appC:thm:identification`: `β⋆` (`betaStar`) is a chosen global minimizer of `E₀[J_{S₀}]` (one exists for `n ≥ 1`);
+  uniqueness is part (a). Condition D2 is the conjunction of `appC:eq:D2a`, the consequence
+  `λ_D ≥ ε₀ατ_x²/(2(1+ωB²))` of `appC:eq:D2b` (`lamD_ge_of_D2b`) and `appC:eq:D2c`, as the paper states it uses.
+  `appC:lem:Dprime`: all constants are explicit, `c₂` and `C` are chosen before the problem sequence, and
+  `h_D ≲ calibration error + 1/n` is `h_D ≤ C (calibration error + 1/n)`; it assumes `0 ≤ B`.
 - `appE:lem:T`(b) "continuously differentiable on `[0, ∞)`" is encoded as a derivative within `[0, ∞)` at every
   point together with `ContDiffOn ℝ 1`.
 - The chi-square tail bounds of Laurent and Massart, the Gaussian tail and Mills bounds and the net bounds, which the
@@ -112,7 +117,9 @@ Status: **proved** (no `sorry` in the declaration or its dependencies), **partia
 | appC:lem:criterion | Population criterion | `E0_r`, `E0_r_eq`, `one_le_E0_r`, `E0_r_U_form`, `E0_J`, `E0_J_pad`, `E0_J_union`, `E0_J_supp_union`, `E0_sqNorm_Y`, `E0_g`, `E0_H`, `E0_r_U`, `popGrad`, `popHess`, `hasDerivAt_E0_J_line`, `hasDerivAt_popGrad_line_zero` | proved |
 | appC:lem:matched | Matched criterion | `Fm`, `DeltaM`, `Fm_sub_ge`, `Fm_unique_min`, `Fm_sub_ge_DeltaM`, `iteratedFDeriv_two_Fm_self`, `iteratedFDeriv_two_Fm_self_bounds`, `matchedC1`, `opBound_three_Fm`, `hess_Fm_lipschitz` | proved |
 | appC:lem:mismatch | Mismatch remainder | `eD`, `eD_eq_blk`, `AU_quad_bounds`, `QU_ge`, `QU_div_ge`, `QU_le`, `QU_self`, `QU_le_of_dist`, `hess_QU_bounds`, `mismatchC1`, `opBound_three_QU` | proved |
-| appC:* (other 8) | Identification, identities, curvature, Schur complements, variance ratios | | todo |
+| appC:thm:identification | Identification | `popJ`, `popJ_split`, `contDiff_popJ`, `exists_popJ_min`, `betaStar`, `calErr`, `lamD`, `hD`, `lamPlus`, `idC2`, `RadiusCond`, `D2a`, `D2b`, `D2c`, `D2`, `D3`, `Problem.Calibration`, `lamD_ge_of_D2b`, `identification` | proved |
+| appC:lem:Dprime | A sufficient condition for calibration | `rCal`, `r3Cal`, `calThr`, `calC2`, `calC3`, `dprime_fixed`, `calibration_of_small` | proved |
+| appC:* (other 6) | Identities, curvature, Schur complements, omission curvature, variance ratios | | todo |
 | appD:* (7 results) | Pure supermodels | | todo |
 | appE:lem:T | Threshold function | `thr_isGreatest`, `thr_bounds`, `F_minimizer`, `F_hasDerivWithinAt`, `F_hasDerivAt`, `continuous_F_deriv`, `F_contDiffOn`, `F_deriv_ge`, `F_strictMonoOn`, `F_antitoneOn`, `F_ge_iff`, `F_increment`, `lt_sqrt_two_mul_thr`, `thr_monotoneOn_w/ℓ/ν`, `thr_smul`, `sqrt_thr_add_le`, `sqrt_thr_nu_le` | proved |
 | appE:* (other 6) | Supports with omissions | | todo |
