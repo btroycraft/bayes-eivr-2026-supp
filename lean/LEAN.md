@@ -114,6 +114,17 @@ eigenvalue bounds, Schur complements), `OneDim.lean` (Taylor's formula on `[0,1]
 `Gaussian.lean` (chi-square tail and the tail of a positive definite quadratic form, ball volumes, Gaussian integrals of quadratic forms with a linear term, the fourth
 moment, the Chernoff bound for `χ²`).
 
+## Outside results proved here
+
+These are results the paper cites rather than proves; each is proved in full in Lean.
+
+| Result | Used in | Lean | Status |
+|---|---|---|---|
+| Prékopa–Leindler inequality (Prékopa 1971, Leindler 1972), with one-dimensional Brunn–Minkowski | `appA:thm:nested` via Brascamp–Lieb (Bobkov–Ledoux, Prop. 2.1); Gaussian concentration for `appG:lem:norms` | `prekopa_leindler`, `prekopa_leindler_real`, `prekopa_leindler_of_aemeasurable`, `volume_add_volume_le_of_isCompact` (`LogConcave/PrekopaLeindler.lean`) | proved |
+| Laurent–Massart chi-square bounds, Gaussian and Mills tails | `appB:lem:tails` | `AppB/Tails.lean` | proved |
+| Volumetric nets on spheres | `appB:lem:nets` | `AppB/Nets.lean` | proved |
+| Banach's theorem on symmetric multilinear forms | conventions of App A, App D | replaced by `polarization_bound` (constant `k^k/k!`) and, for `k = 2`, the exact parallelogram bound | see departures |
+
 ## `sorry` inventory
 
 None at present.
