@@ -88,6 +88,11 @@ Build: `lake build` (first build of Mathlib's cache takes a few minutes; later b
   `uᵀH⁻¹Ψ⋆H⁻¹u / uᵀH⁻¹u`. `prop:C2` and `C2At` take a general `w > 0` in place of `W`, and the sufficient conditions
   allow `ε ≥ 0`. In `appC:prop:calibrated`, "`liminf ‖β₀‖ > 0`" is "`c ≤ ‖β₀‖` for some `c > 0`, eventually", and the
   limit claims are stated along sequences (`‖β₀‖ → 0`; coordinates `j_n ∈ S₀` with `β₀,j_n → 0`).
+- The base event `𝓔₀` is the explicit set `baseEvent` of noise values at which the bounds of `appB:thm:moments` hold;
+  its complement has (outer) measure at most `72e^{-x}`, so no measurability is needed. "For all large `n`, on `𝓔₀`"
+  is `∀ᶠ n in atTop, ∀ ω ∈ baseEvent …`; the fixed-`n` hypotheses are bundled in `GeoHyp`. In `appB:thm:geometry`, the
+  Hessian-difference bound of (b) holds for all `b, b'`, the norm bound of (a) holds for every support, separation in
+  (c) is stated for `‖b − β_{0,T}‖ ≥ r`, `ε₀ < 1` is not used, and "`max_{j∉S₀}|L_j|`" is any bound `L` on the `|L_j|`.
 - `appE:lem:T`(b) "continuously differentiable on `[0, ∞)`" is encoded as a derivative within `[0, ∞)` at every
   point together with `ContDiffOn ℝ 1`.
 - The chi-square tail bounds of Laurent and Massart, the Gaussian tail and Mills bounds and the net bounds, which the
@@ -121,7 +126,9 @@ Status: **proved** (no `sorry` in the declaration or its dependencies), **partia
 | appB:thm:moments | Simultaneous concentration of the sufficient statistics | `moments` (C = 72; with `K`, `tol`, `blocks_le_opNormSym_K`, `opNormSym_K_le`, `union_sum_le`) | proved |
 | appB:lem:transfer | Transfer to the criterion | `Jdev`, `transfer_of_opNorm` (deterministic), `transfer` (constants 1/2, 2, 10, 72 as in the paper), `r_sub_E0_r`, `Jdev_eq`, `opBound_two_of_diag` | proved |
 | appB:lem:orders | Orders of the rates and tolerances | `lamMinus`, `epsMom`, `epsB`, `orders_a`, `orders_b`, `orders_c_W`, `orders_c_lim` | proved |
-| appB:* (other 10) | Geometry, the regularity event, gain orders, control | | todo |
+| appB:lem:population | Population geometry | `M3`, `population` | proved |
+| appB:thm:geometry | Empirical geometry | `baseEvent`, `baseEvent_compl_le`, `baseEvent_log_compl_le`, `baseEvent_transfer`, `bhat`, `bhat_isMinimizer`, `Hblk`, `GeoHyp`, `geometry_a`–`geometry_e`, `Problem.eventually_geoHyp`, `Problem.geometry`, `Problem.geometry_E1` | proved |
+| appB:* (other 8) | Fit, directional tails, curvature margin, fourth derivatives, the regularity event, gain orders, control | | todo |
 | appC:lem:criterion | Population criterion | `E0_r`, `E0_r_eq`, `one_le_E0_r`, `E0_r_U_form`, `E0_J`, `E0_J_pad`, `E0_J_union`, `E0_J_supp_union`, `E0_sqNorm_Y`, `E0_g`, `E0_H`, `E0_r_U`, `popGrad`, `popHess`, `hasDerivAt_E0_J_line`, `hasDerivAt_popGrad_line_zero` | proved |
 | appC:lem:matched | Matched criterion | `Fm`, `DeltaM`, `Fm_sub_ge`, `Fm_unique_min`, `Fm_sub_ge_DeltaM`, `iteratedFDeriv_two_Fm_self`, `iteratedFDeriv_two_Fm_self_bounds`, `matchedC1`, `opBound_three_Fm`, `hess_Fm_lipschitz` | proved |
 | appC:lem:mismatch | Mismatch remainder | `eD`, `eD_eq_blk`, `AU_quad_bounds`, `QU_ge`, `QU_div_ge`, `QU_le`, `QU_self`, `QU_le_of_dist`, `hess_QU_bounds`, `mismatchC1`, `opBound_three_QU` | proved |
