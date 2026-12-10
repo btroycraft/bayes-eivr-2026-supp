@@ -169,6 +169,7 @@ These are results the paper cites rather than proves; each is proved in full in 
 | Result | Used in | Lean | Status |
 |---|---|---|---|
 | Prékopa–Leindler inequality (Prékopa 1971, Leindler 1972), with one-dimensional Brunn–Minkowski | `appA:thm:nested` via Brascamp–Lieb (Bobkov–Ledoux, Prop. 2.1); Gaussian concentration for `appG:lem:norms` | `prekopa_leindler`, `prekopa_leindler_real`, `prekopa_leindler_of_aemeasurable`, `volume_add_volume_le_of_isCompact` (`LogConcave/PrekopaLeindler.lean`) | proved |
+| Brascamp–Lieb variance inequality for `e^{-V}1_K`, `K` compact convex, `∇²V ⪰ A` on `K` (Brascamp–Lieb 1976; Bobkov–Ledoux 2000, Prop. 2.1), derived from Prékopa–Leindler; moment bounds (b), (c) of the log-concave fact | `appA:thm:nested` | `brascamp_lieb` (`F` of class `C²`), `brascamp_lieb_cov`, `brascamp_lieb_sqNorm`, `brascamp_lieb_moment_three` (`E‖x‖³ ≤ 5^{3/4}(tr A⁻¹)^{3/2}`, sharper than the paper's `8√e`; part (a) of the fact, the exponential-moment bound, is not needed) (`LogConcave/BrascampLieb.lean`) | proved |
 | Laurent–Massart chi-square bounds, Gaussian and Mills tails | `appB:lem:tails` | `AppB/Tails.lean` | proved |
 | Volumetric nets on spheres | `appB:lem:nets` | `AppB/Nets.lean` | proved |
 | Banach's theorem on symmetric multilinear forms | conventions of App A, App D | replaced by `polarization_bound` (constant `k^k/k!`) and, for `k = 2`, the exact parallelogram bound | see departures |

@@ -36,3 +36,4 @@ import BayesEIVR.AppC.Schur
 import BayesEIVR.AppC.Sandwich
 import BayesEIVR.AppB.Geometry
 import BayesEIVR.AppB.Fit
+import BayesEIVR.LogConcave.BrascampLieb
