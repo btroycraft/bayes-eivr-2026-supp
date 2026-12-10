@@ -35,3 +35,4 @@ import BayesEIVR.AppC.Identities
 import BayesEIVR.AppC.Schur
 import BayesEIVR.AppC.Sandwich
 import BayesEIVR.AppB.Geometry
+import BayesEIVR.AppB.Fit
