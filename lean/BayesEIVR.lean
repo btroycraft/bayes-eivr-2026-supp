@@ -28,3 +28,5 @@ import BayesEIVR.Conditions
 import BayesEIVR.LogConcave.PrekopaLeindler
 import BayesEIVR.AppB.Transfer
 import BayesEIVR.AppB.Orders
+import BayesEIVR.AppC.Matched
+import BayesEIVR.AppC.Mismatch

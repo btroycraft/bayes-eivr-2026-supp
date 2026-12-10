@@ -70,6 +70,11 @@ Build: `lake build` (first build of Mathlib's cache takes a few minutes; later b
 - `appC:lem:criterion`: vectors are embedded in `ℝ^p` and the full `G` is used; the `U`-indexed forms are proved equal.
   Part (c) holds for every `U` (the paper's `U ⊇ S₀` only serves the embedding of `β₀`). The gradient and Hessian of
   `E₀[J_U]` are explicit formulas proved to be the derivatives along lines.
+- Constants that the paper introduces as "a constant depending only on …" and that later enter a definition (for
+  example `c₁` of `appC:lem:matched`(c), which defines `λ_D` and the radius bound of D2) are explicit closed forms:
+  `matchedC1 = ω^{3/2}(14 + 72(1 + ωB²)(1 + 2ατ_x²/ω))`, `mismatchC1 = 144 ω^{3/2}(κ + τ_x²)(B² + α²/ω)`. Their
+  third-derivative and Hessian-Lipschitz bounds hold for every `b`, not only for `‖b − β‖ ≤ 1`; `appC:lem:mismatch`(d)
+  needs `δ_D ≤ τ_x²` but not `δ_D ≥ 0`. `F^m` is defined over any finite index type.
 - `appE:lem:T`(b) "continuously differentiable on `[0, ∞)`" is encoded as a derivative within `[0, ∞)` at every
   point together with `ContDiffOn ℝ 1`.
 - The chi-square tail bounds of Laurent and Massart, the Gaussian tail and Mills bounds and the net bounds, which the
@@ -105,7 +110,9 @@ Status: **proved** (no `sorry` in the declaration or its dependencies), **partia
 | appB:lem:orders | Orders of the rates and tolerances | `lamMinus`, `epsMom`, `epsB`, `orders_a`, `orders_b`, `orders_c_W`, `orders_c_lim` | proved |
 | appB:* (other 10) | Geometry, the regularity event, gain orders, control | | todo |
 | appC:lem:criterion | Population criterion | `E0_r`, `E0_r_eq`, `one_le_E0_r`, `E0_r_U_form`, `E0_J`, `E0_J_pad`, `E0_J_union`, `E0_J_supp_union`, `E0_sqNorm_Y`, `E0_g`, `E0_H`, `E0_r_U`, `popGrad`, `popHess`, `hasDerivAt_E0_J_line`, `hasDerivAt_popGrad_line_zero` | proved |
-| appC:* (other 10) | Population geometry and identification | | todo |
+| appC:lem:matched | Matched criterion | `Fm`, `DeltaM`, `Fm_sub_ge`, `Fm_unique_min`, `Fm_sub_ge_DeltaM`, `iteratedFDeriv_two_Fm_self`, `iteratedFDeriv_two_Fm_self_bounds`, `matchedC1`, `opBound_three_Fm`, `hess_Fm_lipschitz` | proved |
+| appC:lem:mismatch | Mismatch remainder | `eD`, `eD_eq_blk`, `AU_quad_bounds`, `QU_ge`, `QU_div_ge`, `QU_le`, `QU_self`, `QU_le_of_dist`, `hess_QU_bounds`, `mismatchC1`, `opBound_three_QU` | proved |
+| appC:* (other 8) | Identification, identities, curvature, Schur complements, variance ratios | | todo |
 | appD:* (7 results) | Pure supermodels | | todo |
 | appE:lem:T | Threshold function | `thr_isGreatest`, `thr_bounds`, `F_minimizer`, `F_hasDerivWithinAt`, `F_hasDerivAt`, `continuous_F_deriv`, `F_contDiffOn`, `F_deriv_ge`, `F_strictMonoOn`, `F_antitoneOn`, `F_ge_iff`, `F_increment`, `lt_sqrt_two_mul_thr`, `thr_monotoneOn_w/ℓ/ν`, `thr_smul`, `sqrt_thr_add_le`, `sqrt_thr_nu_le` | proved |
 | appE:* (other 6) | Supports with omissions | | todo |
