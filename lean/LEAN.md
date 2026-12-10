@@ -50,6 +50,11 @@ Build: `lake build` (first build of Mathlib's cache takes a few minutes; later b
 - `appB:lem:nets`: "max over 𝒩" is `Finset.sup'` (with a nonemptiness hypothesis, supplied by `IsNet.nonempty`);
   `‖M‖_op` of a symmetric matrix is `opNormSym M`, the supremum of `|xᵀMx|` over unit `x`, proved equal to the
   bilinear supremum and to the largest absolute eigenvalue. `exists_net` holds for every `δ > 0` and dimension.
+- Probabilities are stated as `noiseLaw n p A ≤ ENNReal.ofReal …` for an explicit (measurable) bad set `A`; "an event
+  of probability at least `1 − c`" is the complement of such an `A`. Extended coordinates `(1, b)` of `appB:lem:quad`
+  are indexed by `Option T` (`none` first). In `appB:thm:moments` the absolute constant is `C = 72`, only `0 < n` and
+  `|S₀| < p` are used from A1, and the block bounds hold for every `T ⊆ U` with the explicit means of
+  `appB:eq:means`.
 - `appC:lem:criterion`: vectors are embedded in `ℝ^p` and the full `G` is used; the `U`-indexed forms are proved equal.
   Part (c) holds for every `U` (the paper's `U ⊇ S₀` only serves the embedding of `β₀`). The gradient and Hessian of
   `E₀[J_U]` are explicit formulas proved to be the derivatives along lines.
@@ -83,7 +88,9 @@ Status: **proved** (no `sorry` in the declaration or its dependencies), **partia
 | appA:def:O, appA:thm:omit | Omission comparison | | todo |
 | appB:lem:tails | Gaussian and chi-square tails | `gaussianReal_abs_tail`, `gaussianReal_Ioi_le_min`, `gaussianReal_Ioi_le_mills`, `chiSq_upper_tail`, `chiSq_lower_tail`, `chiSq_two_sided` | proved |
 | appB:lem:nets | Euclidean nets | `IsNet`, `exists_net`, `sqrt_sqNorm_le_two_mul_sup'`, `opNormSym`, `opNormSym_eq_iSup_bilin`, `opNormSym_le_two_mul_sup'` | proved |
-| appB:* (other 14) | Concentration and the regularity event | | todo |
+| appB:lem:quad | Quadratic forms of the statistics | `quad_concentration` (with `Mhat`, `EMhat_eq`, `V_eq`, `map_lin_noise`, `map_orth_noise`) | proved |
+| appB:thm:moments | Simultaneous concentration of the sufficient statistics | `moments` (C = 72; with `K`, `tol`, `blocks_le_opNormSym_K`, `opNormSym_K_le`, `union_sum_le`) | proved |
+| appB:* (other 12) | Concentration and the regularity event | | todo |
 | appC:lem:criterion | Population criterion | `E0_r`, `E0_r_eq`, `one_le_E0_r`, `E0_r_U_form`, `E0_J`, `E0_J_pad`, `E0_J_union`, `E0_J_supp_union`, `E0_sqNorm_Y`, `E0_g`, `E0_H`, `E0_r_U`, `popGrad`, `popHess`, `hasDerivAt_E0_J_line`, `hasDerivAt_popGrad_line_zero` | proved |
 | appC:* (other 10) | Population geometry and identification | | todo |
 | appD:* (7 results) | Pure supermodels | | todo |
