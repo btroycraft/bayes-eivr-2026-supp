@@ -24,3 +24,4 @@ import BayesEIVR.AppB.Tails
 import BayesEIVR.AppB.Nets
 import BayesEIVR.AppB.Quad
 import BayesEIVR.AppB.Moments
+import BayesEIVR.Conditions
