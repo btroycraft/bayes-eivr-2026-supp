@@ -38,3 +38,4 @@ import BayesEIVR.AppB.Geometry
 import BayesEIVR.AppB.Fit
 import BayesEIVR.LogConcave.BrascampLieb
 import BayesEIVR.AppB.Event
+import BayesEIVR.AppA.NestedThm

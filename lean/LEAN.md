@@ -55,6 +55,14 @@ Build: `lake build` (first build of Mathlib's cache takes a few minutes; later b
   paper passes from a diagonal bound to an operator norm, the Lean constant is larger by `k^k/k!` (`9/2` for `k = 3`,
   `32/3` for `k = 4`); for example `opBound_four_J` is `appA:lem:derivs`(ii) for `‖D⁴J_S‖_op` with `(32/3) c₁`.
 - `appA:lem:split` holds for every support, including `S = ∅`.
+- `appA:thm:nested` (`AppA/NestedThm.lean`, helpers `NestedAux1`-`NestedAux10`): the Gaussian vector `ξ` of
+  `appA:eq:nest-dec` is not introduced; the integral over `d` is kept and the exponential-moment bound is applied to
+  `b' ↦ n s(b')ᵀd` at fixed `d`. The boundary term of the mean identity `appA:eq:mean` is bounded by translating the
+  ball (no divergence theorem), so `T_∂` carries `e^{-nλ₋r₁²/8}` in place of `e^{-nλ₋r₁²/2}`. The radii are
+  `r₂ = ε r̄₂`, `r₁ = ε r̄₁` with explicit `r̄₁, r̄₂`; tails use volume and Gaussian bounds (no chi-square tail in
+  `d`; `log 3 ≤ 2` in place of `log(1 + T₁) + T₃ ≤ 2`); the third-moment constant is `5^{3/4}` in place of `8√e`.
+  `{(∇²J_S(b̂_{S'}, 0_D)⁻¹)_{DD}}⁻¹` is `omitCurv (Dpred S' S) _`. The constants are explicit: `c₂ = nestedC2` is a
+  polynomial in `λ₋⁻¹, λ₊, M₃, M₄, B̄, C_y, ω, (σ²τ_β²)⁻¹`.
 - `aS_nonneg` (DetCompare) and `aS_nonneg_of_posDef` (Upper) are duplicates.
 - `appB:lem:nets`: "max over 𝒩" is `Finset.sup'` (with a nonemptiness hypothesis, supplied by `IsNet.nonempty`);
   `‖M‖_op` of a symmetric matrix is `opNormSym M`, the supremum of `|xᵀMx|` over unit `x`, proved equal to the
@@ -126,7 +134,7 @@ Status: **proved** (no `sorry` in the declaration or its dependencies), **partia
 | appA:lem:nested | Nested minima | `J_pad_min`, `grad_pad_mem`, `grad_pad_not_mem`, `hess_pad_block`, `nested_dist`, `nested_upper`, `nested_lower`, `quad_inv_block` | proved |
 | appA:lem:shared | Variance identity and cross block | `varid`, `v_sub_pad`, `hess_pad_cross` | proved |
 | appA:lem:det | Nested determinant comparison | `detcomp` | proved |
-| appA:def:N, appA:thm:nested | Relative nested bound | | todo |
+| appA:def:N, appA:thm:nested | Relative nested bound | `NestedHyp` (N1)-(N4), `Ltilde` (`appA:eq:leak`), `nested` (existential `c₁, c₂, c₃` quantified before `ε`, `n`, supports and data; `c₂ = nestedC2`), `nested_core` (explicit `nestedC1`, `nestedC2`, `nestedC3`) | proved |
 | appA:def:O, appA:thm:omit | Omission comparison | | todo |
 | appB:lem:tails | Gaussian and chi-square tails | `gaussianReal_abs_tail`, `gaussianReal_Ioi_le_min`, `gaussianReal_Ioi_le_mills`, `chiSq_upper_tail`, `chiSq_lower_tail`, `chiSq_two_sided` | proved |
 | appB:lem:nets | Euclidean nets | `IsNet`, `exists_net`, `sqrt_sqNorm_le_two_mul_sup'`, `opNormSym`, `opNormSym_eq_iSup_bilin`, `opNormSym_le_two_mul_sup'` | proved |
@@ -177,7 +185,8 @@ These are results the paper cites rather than proves; each is proved in full in 
 | Result | Used in | Lean | Status |
 |---|---|---|---|
 | Prékopa–Leindler inequality (Prékopa 1971, Leindler 1972), with one-dimensional Brunn–Minkowski | `appA:thm:nested` via Brascamp–Lieb (Bobkov–Ledoux, Prop. 2.1); Gaussian concentration for `appG:lem:norms` | `prekopa_leindler`, `prekopa_leindler_real`, `prekopa_leindler_of_aemeasurable`, `volume_add_volume_le_of_isCompact` (`LogConcave/PrekopaLeindler.lean`) | proved |
-| Brascamp–Lieb variance inequality for `e^{-V}1_K`, `K` compact convex, `∇²V ⪰ A` on `K` (Brascamp–Lieb 1976; Bobkov–Ledoux 2000, Prop. 2.1), derived from Prékopa–Leindler; moment bounds (b), (c) of the log-concave fact | `appA:thm:nested` | `brascamp_lieb` (`F` of class `C²`), `brascamp_lieb_cov`, `brascamp_lieb_sqNorm`, `brascamp_lieb_moment_three` (`E‖x‖³ ≤ 5^{3/4}(tr A⁻¹)^{3/2}`, sharper than the paper's `8√e`; part (a) of the fact, the exponential-moment bound, is not needed) (`LogConcave/BrascampLieb.lean`) | proved |
+| Brascamp–Lieb variance inequality for `e^{-V}1_K`, `K` compact convex, `∇²V ⪰ A` on `K` (Brascamp–Lieb 1976; Bobkov–Ledoux 2000, Prop. 2.1), derived from Prékopa–Leindler; moment bounds (b), (c) of the log-concave fact | `appA:thm:nested` | `brascamp_lieb` (`F` of class `C²`), `brascamp_lieb_cov`, `brascamp_lieb_sqNorm`, `brascamp_lieb_moment_three` (`E‖x‖³ ≤ 5^{3/4}(tr A⁻¹)^{3/2}`, sharper than the paper's `8√e`) (`LogConcave/BrascampLieb.lean`) | proved |
+| Exponential-moment bound for strongly log-concave measures on compact convex sets, part (a) of the log-concave fact (Bobkov–Ledoux 2000, Prop. 3.1, with Herbst's argument): `E e^{F-EF} ≤ e^{L/2}` when `(F(x)-F(y))² ≤ L‖x-y‖²_A` | `appA:thm:nested` | `lc_mgf`, from Prékopa–Leindler with weights `(1-τ, τ)` and `τ → 1`, without the logarithmic Sobolev inequality (`AppA/NestedAux1.lean`) | proved |
 | Laurent–Massart chi-square bounds, Gaussian and Mills tails | `appB:lem:tails` | `AppB/Tails.lean` | proved |
 | Volumetric nets on spheres | `appB:lem:nets` | `AppB/Nets.lean` | proved |
 | Banach's theorem on symmetric multilinear forms | conventions of App A, App D | replaced by `polarization_bound` (constant `k^k/k!`) and, for `k = 2`, the exact parallelogram bound | see departures |
