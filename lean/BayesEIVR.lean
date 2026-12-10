@@ -16,3 +16,5 @@ import BayesEIVR.AppA.Working
 import BayesEIVR.AppA.Upper
 import BayesEIVR.AppA.Posterior
 import BayesEIVR.AppA.Jensen
+import BayesEIVR.Truth
+import BayesEIVR.AppC.Criterion

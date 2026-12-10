@@ -25,6 +25,9 @@ Build: `lake build` (first build of Mathlib's cache takes a few minutes; later b
 - For `S' ⊆ S` a vector on `S` is split as `(b', d)` with `d` indexed by `Blk S' S = {j : S // j ∉ S'}`; `join` and
   `pad` reassemble it, and `integral_split` is Fubini–Tonelli for this split.
 - `χ²_d(x)` is `chiSqTail d x`, defined from the product of standard normal laws.
+- The truth is `Truth n p` (`X0`, `β0`). The noise `(ε, E)` lives on `Noise n p` with the product standard normal law
+  `noiseLaw n p`; `s.data θ ω` is the data `(Y, Z)` of `eq:data`, and `E₀[f] = s.E0 θ f`. `G = X₀ᵀX₀/(nσ²)` is
+  `Truth.G`.
 
 ## Departures from the paper
 
@@ -44,6 +47,9 @@ Build: `lake build` (first build of Mathlib's cache takes a few minutes; later b
   The absolute constant of (ii) is explicit, `c₁ = 200`.
 - `appA:lem:split` holds for every support, including `S = ∅`.
 - `aS_nonneg` (DetCompare) and `aS_nonneg_of_posDef` (Upper) are duplicates.
+- `appC:lem:criterion`: vectors are embedded in `ℝ^p` and the full `G` is used; the `U`-indexed forms are proved equal.
+  Part (c) holds for every `U` (the paper's `U ⊇ S₀` only serves the embedding of `β₀`). The gradient and Hessian of
+  `E₀[J_U]` are explicit formulas proved to be the derivatives along lines.
 - `appE:lem:T`(b) "continuously differentiable on `[0, ∞)`" is encoded as a derivative within `[0, ∞)` at every
   point together with `ContDiffOn ℝ 1`.
 - Cited external results not in Mathlib (the Bobkov–Ledoux log-Sobolev inequality and the Brascamp–Lieb inequality
@@ -73,7 +79,8 @@ Status: **proved** (no `sorry` in the declaration or its dependencies), **partia
 | appA:def:N, appA:thm:nested | Relative nested bound | | todo |
 | appA:def:O, appA:thm:omit | Omission comparison | | todo |
 | appB:* (16 results) | Concentration and the regularity event | | todo |
-| appC:* (11 results) | Population geometry and identification | | todo |
+| appC:lem:criterion | Population criterion | `E0_r`, `E0_r_eq`, `one_le_E0_r`, `E0_r_U_form`, `E0_J`, `E0_J_pad`, `E0_J_union`, `E0_J_supp_union`, `E0_sqNorm_Y`, `E0_g`, `E0_H`, `E0_r_U`, `popGrad`, `popHess`, `hasDerivAt_E0_J_line`, `hasDerivAt_popGrad_line_zero` | proved |
+| appC:* (other 10) | Population geometry and identification | | todo |
 | appD:* (7 results) | Pure supermodels | | todo |
 | appE:lem:T | Threshold function | `thr_isGreatest`, `thr_bounds`, `F_minimizer`, `F_hasDerivWithinAt`, `F_hasDerivAt`, `continuous_F_deriv`, `F_contDiffOn`, `F_deriv_ge`, `F_strictMonoOn`, `F_antitoneOn`, `F_ge_iff`, `F_increment`, `lt_sqrt_two_mul_thr`, `thr_monotoneOn_w/ℓ/ν`, `thr_smul`, `sqrt_thr_add_le`, `sqrt_thr_nu_le` | proved |
 | appE:* (other 6) | Supports with omissions | | todo |
