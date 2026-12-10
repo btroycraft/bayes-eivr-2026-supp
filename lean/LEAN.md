@@ -63,6 +63,15 @@ Build: `lake build` (first build of Mathlib's cache takes a few minutes; later b
   `d`; `log 3 ≤ 2` in place of `log(1 + T₁) + T₃ ≤ 2`); the third-moment constant is `5^{3/4}` in place of `8√e`.
   `{(∇²J_S(b̂_{S'}, 0_D)⁻¹)_{DD}}⁻¹` is `omitCurv (Dpred S' S) _`. The constants are explicit: `c₂ = nestedC2` is a
   polynomial in `λ₋⁻¹, λ₊, M₃, M₄, B̄, C_y, ω, (σ²τ_β²)⁻¹`.
+- `appA:thm:omit` (`AppA/OmitThm.lean`, helpers `OmitAux1`-`OmitAux9`) is named `omit_comparison` (`omit` is a Lean
+  keyword) and carries `0 < n` (the condition `c₇(|U|+2) log(c₇ n) ≤ n` does not exclude `n = 0` since `log 0 = 0`);
+  `S = U` is allowed. The profile point `b⋆(d)` minimizes `J_U(·, d)` over the ball `K`, not globally. The path identity
+  `appA:eq:path` is proved as an inequality by a one-sided touching argument (`touch_le`), without the implicit
+  function theorem; the denominator is bounded by Taylor's formula in `d`, pairing `u` with `-u` (`gauss_ball_lower`),
+  without the Hessian of `log f_K`; the flux term is bounded by ball translation (exponent `nλ₋r₀²/32`); chi-square
+  tails are replaced by `nλ₊r₀² ≥ 16|U|`. Constants are explicit and differ from the paper's: path distances use
+  `λ₊/λ₋` for `C₁`, `‖𝐇_bb e‖ ≤ λ₊‖e‖` replaces the eigenvalue argument (factor `λ₊/λ₋` in `C₁₄`), and `r₀` uses
+  `λ₋/(3(M₃+1))`.
 - `aS_nonneg` (DetCompare) and `aS_nonneg_of_posDef` (Upper) are duplicates.
 - `appB:lem:nets`: "max over 𝒩" is `Finset.sup'` (with a nonemptiness hypothesis, supplied by `IsNet.nonempty`);
   `‖M‖_op` of a symmetric matrix is `opNormSym M`, the supremum of `|xᵀMx|` over unit `x`, proved equal to the
@@ -135,7 +144,7 @@ Status: **proved** (no `sorry` in the declaration or its dependencies), **partia
 | appA:lem:shared | Variance identity and cross block | `varid`, `v_sub_pad`, `hess_pad_cross` | proved |
 | appA:lem:det | Nested determinant comparison | `detcomp` | proved |
 | appA:def:N, appA:thm:nested | Relative nested bound | `NestedHyp` (N1)-(N4), `Ltilde` (`appA:eq:leak`), `nested` (existential `c₁, c₂, c₃` quantified before `ε`, `n`, supports and data; `c₂ = nestedC2`), `nested_core` (explicit `nestedC1`, `nestedC2`, `nestedC3`) | proved |
-| appA:def:O, appA:thm:omit | Omission comparison | | todo |
+| appA:def:O, appA:thm:omit | Omission comparison | `OmitHyp` (O1)-(O3), `omit_comparison` (existential `c₁,…,c₇` quantified before `n`, data, `S`, `U`), `omit_core` (explicit `omitC1`,…,`omitC7`), `blkOS` (`H_{OS}`), `Ltilde` (`appA:eq:leakom`) | proved |
 | appB:lem:tails | Gaussian and chi-square tails | `gaussianReal_abs_tail`, `gaussianReal_Ioi_le_min`, `gaussianReal_Ioi_le_mills`, `chiSq_upper_tail`, `chiSq_lower_tail`, `chiSq_two_sided` | proved |
 | appB:lem:nets | Euclidean nets | `IsNet`, `exists_net`, `sqrt_sqNorm_le_two_mul_sup'`, `opNormSym`, `opNormSym_eq_iSup_bilin`, `opNormSym_le_two_mul_sup'` | proved |
 | appB:lem:quad | Quadratic forms of the statistics | `quad_concentration` (with `Mhat`, `EMhat_eq`, `V_eq`, `map_lin_noise`, `map_orth_noise`) | proved |
