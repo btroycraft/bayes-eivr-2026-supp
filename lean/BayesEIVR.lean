@@ -12,6 +12,8 @@ import BayesEIVR.AppA.Nested
 import BayesEIVR.Threshold
 import BayesEIVR.AppA.DetCompare
 import BayesEIVR.AppA.Derivs
+import BayesEIVR.Derivatives
+import BayesEIVR.AppA.Tensor
 import BayesEIVR.AppA.Working
 import BayesEIVR.AppA.Upper
 import BayesEIVR.AppA.Posterior

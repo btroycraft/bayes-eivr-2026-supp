@@ -20,6 +20,11 @@ Build: `lake build` (first build of Mathlib's cache takes a few minutes; later b
 - Derivatives are taken along lines: the gradient `grad` and the Hessian matrix `hess` are the explicit formulas of
   `appA:lem:expansion`(i) and `appA:eq:hessgen`, and theorems prove that they are the first and second derivatives
   of `u ↦ J_S(b + u h)`. Loewner inequalities `A ⪰ μ I` are written as `∀ x, μ ‖x‖² ≤ xᵀAx`.
+- Derivative tensors `D^k f(x)` are Mathlib's `iteratedFDeriv ℝ k f x`. Because Mathlib's norm on `ι → ℝ` is the
+  sup norm, the paper's Euclidean bound `‖D^k f(x)‖_op ≤ M` is the predicate `OpBound k f x M`:
+  `|D^k f(x)[u₁, …, u_k]| ≤ M ‖u₁‖ ⋯ ‖u_k‖` for all directions (`Derivatives.lean`). `J_S` is analytic
+  (`contDiff_J`), so its tensors are symmetric, and their diagonal values are proved equal to `grad`, `hess`, `d3J`
+  and `d4J` (`AppA/Tensor.lean`).
 - `λ_min` and `λ_1 = λ_max` are defined by the Rayleigh quotient (`lamMin`, `lamMax`); for symmetric matrices these
   are the extreme eigenvalues.
 - For `S' ⊆ S` a vector on `S` is split as `(b', d)` with `d` indexed by `Blk S' S = {j : S // j ∉ S'}`; `join` and
@@ -45,6 +50,10 @@ Build: `lake build` (first build of Mathlib's cache takes a few minutes; later b
 - `appA:lem:derivs`: `D³J_S(x)[h,h,h]` and `D⁴J_S(x)[h,h,h,h]` are the third and fourth derivatives of
   `u ↦ J_S(x + u h)` (`d3J`, `d4J`); the mixed form `D³J_S(b̂)[h,h,k]` is the derivative of `u ↦ hᵀ∇²J_S(b̂ + u k)h`.
   The absolute constant of (ii) is explicit, `c₁ = 200`.
+- Banach's theorem on symmetric multilinear forms (the paper's conventions paragraph) is replaced by the
+  polarization bound `‖T‖_op ≤ (k^k/k!) sup_{‖h‖=1} |T[h, …, h]|` (`polarization_bound`, `opBound_of_diag`). Where the
+  paper passes from a diagonal bound to an operator norm, the Lean constant is larger by `k^k/k!` (`9/2` for `k = 3`,
+  `32/3` for `k = 4`); for example `opBound_four_J` is `appA:lem:derivs`(ii) for `‖D⁴J_S‖_op` with `(32/3) c₁`.
 - `appA:lem:split` holds for every support, including `S = ∅`.
 - `aS_nonneg` (DetCompare) and `aS_nonneg_of_posDef` (Upper) are duplicates.
 - `appB:lem:nets`: "max over 𝒩" is `Finset.sup'` (with a nonemptiness hypothesis, supplied by `IsNet.nonempty`);
@@ -75,7 +84,7 @@ Status: **proved** (no `sorry` in the declaration or its dependencies), **partia
 | appA:lem:fiber | Nested slices and the fiber identity | `J_pad`, `minJ_le`, `fiber`, `fiber_ratio` | proved |
 | appA:lem:expansion | Stationarity and exact expansion | `exists_minimizer`, `hasDerivAt_J_line`, `stationary_of_isMinimizer`, `expansion`, `expansion_min`, `posSemidef_of_isMinimizer`, `g_dot_eq_of_isMinimizer`, `minimizer_values_eq`, `minimizer_unique` | proved |
 | appA:lem:hess | Hessian | `hasDerivAt_grad_line`, `hess_at_min`, `hess_at_min_ge`, `hess_posDef_and_lamMin`, `det_hess_at_min`, `Ntilde_eq`, `aS_le` | proved |
-| appA:lem:derivs | Third and fourth derivatives | `d3J`, `d4J`, `hasDerivAt_hess_line`, `hasDerivAt_d3_line`, `Q3`, `d3J_at_min`, `hasDerivAt_hess_dir_at_min`, `abs_d4J_le` (c₁ = 200) | proved |
+| appA:lem:derivs | Third and fourth derivatives | `d3J`, `d4J`, `hasDerivAt_hess_line`, `hasDerivAt_d3_line`, `Q3`, `d3J_at_min`, `hasDerivAt_hess_dir_at_min`, `abs_d4J_le` (c₁ = 200); tensor form: `contDiff_J`, `iteratedFDeriv_one_J`, `iteratedFDeriv_two_J`, `iteratedFDeriv_three_J`, `iteratedFDeriv_four_J`, `opBound_four_J` | proved |
 | appA:lem:split | Rank-free split bound | `split_bound` | proved |
 | appA:lem:layered-rate | Layered-shell upper bound | `Rinf`, `Tlay`, `layered_rate`, `Tlay_le` | proved |
 | appA:lem:jensen | Quartic Jensen lower bound | `jensen_lower` (any bound M₄), `d4Set`, `bddAbove_d4Set`, `M4`, `jensen_rate` | proved |
@@ -100,7 +109,7 @@ Status: **proved** (no `sorry` in the declaration or its dependencies), **partia
 | appR:* (2) | The regression benchmark | | todo |
 | prop:C2, thm:capped, cor:regimes, cor:schedule, cor:gaussian | Main results | | todo |
 
-Supporting files: `Linalg.lean` (Rayleigh quotients, Cauchy–Schwarz, inverse bounds), `Det.lean` (determinant and
+Supporting files: `Derivatives.lean` (derivative tensors, `OpBound`, line derivatives, polarization), `Linalg.lean` (Rayleigh quotients, Cauchy–Schwarz, inverse bounds), `Det.lean` (determinant and
 eigenvalue bounds, Schur complements), `OneDim.lean` (Taylor's formula on `[0,1]` with second-derivative bounds),
 `Gaussian.lean` (chi-square tail and the tail of a positive definite quadratic form, ball volumes, Gaussian integrals of quadratic forms with a linear term, the fourth
 moment, the Chernoff bound for `χ²`).
