@@ -65,7 +65,7 @@ Status: **proved** (no `sorry` in the declaration or its dependencies), **partia
 | appA:lem:derivs | Third and fourth derivatives | `d3J`, `d4J`, `hasDerivAt_hess_line`, `hasDerivAt_d3_line`, `Q3`, `d3J_at_min`, `hasDerivAt_hess_dir_at_min`, `abs_d4J_le` (c₁ = 200) | proved |
 | appA:lem:split | Rank-free split bound | `split_bound` | proved |
 | appA:lem:layered-rate | Layered-shell upper bound | `Rinf`, `Tlay`, `layered_rate`, `Tlay_le` | proved |
-| appA:lem:jensen | Quartic Jensen lower bound | | in progress |
+| appA:lem:jensen | Quartic Jensen lower bound | `jensen_lower` (any bound M₄), `d4Set`, `bddAbove_d4Set`, `M4`, `jensen_rate` | proved |
 | appA:lem:compare | Comparison identity | `compare` | proved |
 | appA:lem:nested | Nested minima | `J_pad_min`, `grad_pad_mem`, `grad_pad_not_mem`, `hess_pad_block`, `nested_dist`, `nested_upper`, `nested_lower`, `quad_inv_block` | proved |
 | appA:lem:shared | Variance identity and cross block | `varid`, `v_sub_pad`, `hess_pad_cross` | proved |
@@ -84,7 +84,7 @@ Status: **proved** (no `sorry` in the declaration or its dependencies), **partia
 
 Supporting files: `Linalg.lean` (Rayleigh quotients, Cauchy–Schwarz, inverse bounds), `Det.lean` (determinant and
 eigenvalue bounds, Schur complements), `OneDim.lean` (Taylor's formula on `[0,1]` with second-derivative bounds),
-`Gaussian.lean` (chi-square tail, ball volumes, Gaussian integrals of quadratic forms with a linear term, the fourth
+`Gaussian.lean` (chi-square tail and the tail of a positive definite quadratic form, ball volumes, Gaussian integrals of quadratic forms with a linear term, the fourth
 moment, the Chernoff bound for `χ²`).
 
 ## `sorry` inventory
