@@ -97,6 +97,10 @@ Build: `lake build` (first build of Mathlib's cache takes a few minutes; later b
   `propKC1`, `M4reg`; `dirC1` also depends on `ε₀` through `λ₋`). The averaged Hessian `𝐇` of `appB:eq:fitid` is
   `Hbar`, an entrywise integral of `hess`. `dir_tail` holds for every `U ⊇ S₀` satisfying the upper half of D1; the
   M4 bound uses `‖b‖ ≤ B + r` (sharper than the paper's `B + 3r/2`).
+- `appB:lem:gain-orders`: the score split is applied along the fixed direction `h = (−B_Aᵀy, y)`, with a mean-value
+  remainder of the same order in place of the term `(B_A − 𝐇_{A0}𝐇_{00}⁻¹)ζ₀`; the gain bounds hold on the gain event
+  itself (stronger than on its intersection with `𝓔₀`). The event is `gainEvent` (base event at `x = log log(e^e n)` minus
+  the net bad set) and the constants are explicit (`gainC1`, probability constants 105 and 177).
 - `appE:lem:T`(b) "continuously differentiable on `[0, ∞)`" is encoded as a derivative within `[0, ∞)` at every
   point together with `ContDiffOn ℝ 1`.
 - The chi-square tail bounds of Laurent and Massart, the Gaussian tail and Mills bounds and the net bounds, which the
@@ -136,7 +140,11 @@ Status: **proved** (no `sorry` in the declaration or its dependencies), **partia
 | appB:lem:dir | Fit identity and directional tails | `Hbar`, `Hbar_bilin`, `Hbar_mulVec`, `dirC1`, `dir_a_fixed`, `Problem.dir_a`, `dirC2`, `dir_tail` | proved |
 | appB:prop:K | Curvature margin | `propKC1`, `propK_fixed`, `Problem.propK` | proved |
 | appB:lem:M4 | Fourth derivatives | `M4reg`, `M4_fixed`, `Problem.fourth_deriv` | proved |
-| appB:def:event, appB:prop:event, appB:lem:gain-orders, appB:def:control, appB:lem:control | The regularity event, gain orders, control | | todo |
+| appB:def:event | Regularity event | `RegEvent` | proved (definition) |
+| appB:prop:event | The regularity event | `Problem.event`, `Tlay_le_one` | proved |
+| appB:lem:gain-orders | Order of the realized gain | `gain`, `gainLevel`, `gainEvent`, `gainBad`, `gainC1`, `gain_fixed`, `Problem.gain_orders` (`P(gainEventᶜ) ≤ 105/log n`) | proved |
+| appB:def:control | Control event | `controlEvent` | proved (definition) |
+| appB:lem:control | The control event | `Problem.control_a` (`≤ 177/log n`), `Problem.control_b`, `control_geometry`, `control_fit`, `control_fourth_deriv` | proved |
 | appC:lem:criterion | Population criterion | `E0_r`, `E0_r_eq`, `one_le_E0_r`, `E0_r_U_form`, `E0_J`, `E0_J_pad`, `E0_J_union`, `E0_J_supp_union`, `E0_sqNorm_Y`, `E0_g`, `E0_H`, `E0_r_U`, `popGrad`, `popHess`, `hasDerivAt_E0_J_line`, `hasDerivAt_popGrad_line_zero` | proved |
 | appC:lem:matched | Matched criterion | `Fm`, `DeltaM`, `Fm_sub_ge`, `Fm_unique_min`, `Fm_sub_ge_DeltaM`, `iteratedFDeriv_two_Fm_self`, `iteratedFDeriv_two_Fm_self_bounds`, `matchedC1`, `opBound_three_Fm`, `hess_Fm_lipschitz` | proved |
 | appC:lem:mismatch | Mismatch remainder | `eD`, `eD_eq_blk`, `AU_quad_bounds`, `QU_ge`, `QU_div_ge`, `QU_le`, `QU_self`, `QU_le_of_dist`, `hess_QU_bounds`, `mismatchC1`, `opBound_three_QU` | proved |
