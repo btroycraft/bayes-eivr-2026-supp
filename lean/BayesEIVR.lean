@@ -26,3 +26,5 @@ import BayesEIVR.AppB.Quad
 import BayesEIVR.AppB.Moments
 import BayesEIVR.Conditions
 import BayesEIVR.LogConcave.PrekopaLeindler
+import BayesEIVR.AppB.Transfer
+import BayesEIVR.AppB.Orders

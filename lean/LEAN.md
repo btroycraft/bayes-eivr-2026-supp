@@ -64,6 +64,9 @@ Build: `lake build` (first build of Mathlib's cache takes a few minutes; later b
   are indexed by `Option T` (`none` first). In `appB:thm:moments` the absolute constant is `C = 72`, only `0 < n` and
   `|S₀| < p` are used from A1, and the block bounds hold for every `T ⊆ U` with the explicit means of
   `appB:eq:means`.
+- `appB:lem:transfer` holds for every `T ⊆ U`, including `T = ∅`. `appB:lem:orders`(b): "`≲`" is an explicit existential
+  constant (`C = 48(1 + 2√ω/λ₋)(1 + √(τ_x²+κ)(B + τ_z⁻¹))`), and `κ ≥ 0` is not needed; (a)-(c) use only the eventual
+  inequalities of A1. `ε_mom` is a maximum over `𝒰` (`Finset.sup'`, as `S₀ ∈ 𝒰`).
 - `appC:lem:criterion`: vectors are embedded in `ℝ^p` and the full `G` is used; the `U`-indexed forms are proved equal.
   Part (c) holds for every `U` (the paper's `U ⊇ S₀` only serves the embedding of `β₀`). The gradient and Hessian of
   `E₀[J_U]` are explicit formulas proved to be the derivatives along lines.
@@ -98,7 +101,9 @@ Status: **proved** (no `sorry` in the declaration or its dependencies), **partia
 | appB:lem:nets | Euclidean nets | `IsNet`, `exists_net`, `sqrt_sqNorm_le_two_mul_sup'`, `opNormSym`, `opNormSym_eq_iSup_bilin`, `opNormSym_le_two_mul_sup'` | proved |
 | appB:lem:quad | Quadratic forms of the statistics | `quad_concentration` (with `Mhat`, `EMhat_eq`, `V_eq`, `map_lin_noise`, `map_orth_noise`) | proved |
 | appB:thm:moments | Simultaneous concentration of the sufficient statistics | `moments` (C = 72; with `K`, `tol`, `blocks_le_opNormSym_K`, `opNormSym_K_le`, `union_sum_le`) | proved |
-| appB:* (other 12) | Concentration and the regularity event | | todo |
+| appB:lem:transfer | Transfer to the criterion | `Jdev`, `transfer_of_opNorm` (deterministic), `transfer` (constants 1/2, 2, 10, 72 as in the paper), `r_sub_E0_r`, `Jdev_eq`, `opBound_two_of_diag` | proved |
+| appB:lem:orders | Orders of the rates and tolerances | `lamMinus`, `epsMom`, `epsB`, `orders_a`, `orders_b`, `orders_c_W`, `orders_c_lim` | proved |
+| appB:* (other 10) | Geometry, the regularity event, gain orders, control | | todo |
 | appC:lem:criterion | Population criterion | `E0_r`, `E0_r_eq`, `one_le_E0_r`, `E0_r_U_form`, `E0_J`, `E0_J_pad`, `E0_J_union`, `E0_J_supp_union`, `E0_sqNorm_Y`, `E0_g`, `E0_H`, `E0_r_U`, `popGrad`, `popHess`, `hasDerivAt_E0_J_line`, `hasDerivAt_popGrad_line_zero` | proved |
 | appC:* (other 10) | Population geometry and identification | | todo |
 | appD:* (7 results) | Pure supermodels | | todo |
