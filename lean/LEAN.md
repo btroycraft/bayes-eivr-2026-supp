@@ -1,0 +1,92 @@
+# The paper in Lean: design, departures and progress
+
+Lean 4.36.0, Mathlib v4.36.0. Library `BayesEIVR` (this folder). Paper: `main.tex` of the companion repository,
+"Posterior Support Recovery for Bayesian Linear Regression with Noisy Covariates". Each declaration's docstring cites
+the paper label it formalizes and its status. There are no `axiom` declarations, and no definition contains
+`sorry`. A result counts as proved only when its declaration and everything it uses are free of `sorry`
+(`#print axioms` shows only `propext`, `Classical.choice`, `Quot.sound`).
+
+Build: `lake build` (first build of Mathlib's cache takes a few minutes; later builds about a minute).
+
+## Representation
+
+- The scales `σ, τ_z, τ_x, τ_β` are the fields of `Scales`; `α`, `ω` and `v(b) = 1 + ω‖b‖²` are definitions on it.
+- Data `(Y, Z)` are `Data n p` (`Y : Fin n → ℝ`, `Z : Matrix (Fin n) (Fin p) ℝ`). A support is `S : Finset (Fin p)`, and
+  a coefficient vector on `S` is a function `S → ℝ`. The Euclidean squared norm is the explicit `sqNorm`, because
+  Mathlib's norm on function types is the sup norm. Balls are written as sets `{b | sqNorm (b - c) ≤ r²}`.
+- `J_S`, `m_S` and the support posterior are defined exactly as in `appA:eq:criterion` and `eq:posterior`; `m_S` is a
+  Bochner integral against Lebesgue measure on `S → ℝ`. For `S = ∅` the space `∅ → ℝ` is a point of mass one,
+  which gives the paper's convention for `m_∅` without a special case.
+- Derivatives are taken along lines: the gradient `grad` and the Hessian matrix `hess` are the explicit formulas of
+  `appA:lem:expansion`(i) and `appA:eq:hessgen`, and theorems prove that they are the first and second derivatives
+  of `u ↦ J_S(b + u h)`. Loewner inequalities `A ⪰ μ I` are written as `∀ x, μ ‖x‖² ≤ xᵀAx`.
+- `λ_min` and `λ_1 = λ_max` are defined by the Rayleigh quotient (`lamMin`, `lamMax`); for symmetric matrices these
+  are the extreme eigenvalues.
+- For `S' ⊆ S` a vector on `S` is split as `(b', d)` with `d` indexed by `Blk S' S = {j : S // j ∉ S'}`; `join` and
+  `pad` reassemble it, and `integral_split` is Fubini–Tonelli for this split.
+- `χ²_d(x)` is `chiSqTail d x`, defined from the product of standard normal laws.
+
+## Departures from the paper
+
+- Lemma `appA:lem:posterior`(c) and (d) are stated for the posterior restricted to an arbitrary finite class of
+  supports (the unrestricted posterior is the class of all supports).
+- `appA:lem:nested`(ii)-(iii) are stated for an arbitrary point `x₀`; the paper's `x₀ = (b̂_{S'}, 0_D)` is the
+  special case, with `J_S(x₀) = min J_{S'}` from part (i).
+- `appA:lem:det` holds also for `S' = S`; the paper assumes `S' ⊊ S`.
+- `appA:lem:posterior`(c): the posterior of the working model is defined by Bayes' formula from the joint density
+  of `(Y, Z)` given `S`, with the latent design and the coefficients integrated out (`marginal`, `bayesPosterior`),
+  for `0 < π_n < 1`, and proved equal to `posterior`.
+- `appA:lem:posterior`(a) and (b) are stated as identities of normal densities (`gpdf`): (a) factorizes the joint
+  density of `(X_{ij}, Z_{ij})` into the density of `Z_{ij}` times the `N(αZ_{ij}, ωσ²)` density, and (b) integrates a
+  latent row against the regression density. These are the density forms of the conditional-law statements.
+- `appA:lem:derivs`: `D³J_S(x)[h,h,h]` and `D⁴J_S(x)[h,h,h,h]` are the third and fourth derivatives of
+  `u ↦ J_S(x + u h)` (`d3J`, `d4J`); the mixed form `D³J_S(b̂)[h,h,k]` is the derivative of `u ↦ hᵀ∇²J_S(b̂ + u k)h`.
+  The absolute constant of (ii) is explicit, `c₁ = 200`.
+- `appA:lem:split` holds for every support, including `S = ∅`.
+- `aS_nonneg` (DetCompare) and `aS_nonneg_of_posDef` (Upper) are duplicates.
+- `appE:lem:T`(b) "continuously differentiable on `[0, ∞)`" is encoded as a derivative within `[0, ∞)` at every
+  point together with `ContDiffOn ℝ 1`.
+- Cited external results not in Mathlib (the Bobkov–Ledoux log-Sobolev inequality and the Brascamp–Lieb inequality
+  for strongly log-concave measures on convex sets, Herbst's argument, Banach's theorem on symmetric multilinear
+  forms, the chi-square tail bounds of Laurent and Massart, nets on spheres) will be separate lemmas, each
+  marked as external in its docstring and listed below while unproved.
+
+## Progress by paper label
+
+Status: **proved** (no `sorry` in the declaration or its dependencies), **partial**, **todo**.
+
+| Label | Title | Lean | Status |
+|---|---|---|---|
+| eq:identities | identities for α, ω | `Scales.identities` | proved |
+| appA:lem:posterior | Exact working posterior | (a): `latent_factor`; (b): `latent_row`, `row_integral`, `latent_integral`; (c): `marginal`, `marginal_eq`, `priorS`, `bayesPosterior`, `bayesPosterior_eq`; (d): `m_pos_and_le`, `posterior_odds` | proved |
+| appA:lem:fiber | Nested slices and the fiber identity | `J_pad`, `minJ_le`, `fiber`, `fiber_ratio` | proved |
+| appA:lem:expansion | Stationarity and exact expansion | `exists_minimizer`, `hasDerivAt_J_line`, `stationary_of_isMinimizer`, `expansion`, `expansion_min`, `posSemidef_of_isMinimizer`, `g_dot_eq_of_isMinimizer`, `minimizer_values_eq`, `minimizer_unique` | proved |
+| appA:lem:hess | Hessian | `hasDerivAt_grad_line`, `hess_at_min`, `hess_at_min_ge`, `hess_posDef_and_lamMin`, `det_hess_at_min`, `Ntilde_eq`, `aS_le` | proved |
+| appA:lem:derivs | Third and fourth derivatives | `d3J`, `d4J`, `hasDerivAt_hess_line`, `hasDerivAt_d3_line`, `Q3`, `d3J_at_min`, `hasDerivAt_hess_dir_at_min`, `abs_d4J_le` (c₁ = 200) | proved |
+| appA:lem:split | Rank-free split bound | `split_bound` | proved |
+| appA:lem:layered-rate | Layered-shell upper bound | `Rinf`, `Tlay`, `layered_rate`, `Tlay_le` | proved |
+| appA:lem:jensen | Quartic Jensen lower bound | | in progress |
+| appA:lem:compare | Comparison identity | `compare` | proved |
+| appA:lem:nested | Nested minima | `J_pad_min`, `grad_pad_mem`, `grad_pad_not_mem`, `hess_pad_block`, `nested_dist`, `nested_upper`, `nested_lower`, `quad_inv_block` | proved |
+| appA:lem:shared | Variance identity and cross block | `varid`, `v_sub_pad`, `hess_pad_cross` | proved |
+| appA:lem:det | Nested determinant comparison | `detcomp` | proved |
+| appA:def:N, appA:thm:nested | Relative nested bound | | todo |
+| appA:def:O, appA:thm:omit | Omission comparison | | todo |
+| appB:* (16 results) | Concentration and the regularity event | | todo |
+| appC:* (11 results) | Population geometry and identification | | todo |
+| appD:* (7 results) | Pure supermodels | | todo |
+| appE:lem:T | Threshold function | `thr_isGreatest`, `thr_bounds`, `F_minimizer`, `F_hasDerivWithinAt`, `F_hasDerivAt`, `continuous_F_deriv`, `F_contDiffOn`, `F_deriv_ge`, `F_strictMonoOn`, `F_antitoneOn`, `F_ge_iff`, `F_increment`, `lt_sqrt_two_mul_thr`, `thr_monotoneOn_w/ℓ/ν`, `thr_smul`, `sqrt_thr_add_le`, `sqrt_thr_nu_le` | proved |
+| appE:* (other 6) | Supports with omissions | | todo |
+| appF:* (2) | Proof of the principal theorem | | todo |
+| appI:*, appG:lem:norms (7) | The Gaussian design | | todo |
+| appR:* (2) | The regression benchmark | | todo |
+| prop:C2, thm:capped, cor:regimes, cor:schedule, cor:gaussian | Main results | | todo |
+
+Supporting files: `Linalg.lean` (Rayleigh quotients, Cauchy–Schwarz, inverse bounds), `Det.lean` (determinant and
+eigenvalue bounds, Schur complements), `OneDim.lean` (Taylor's formula on `[0,1]` with second-derivative bounds),
+`Gaussian.lean` (chi-square tail, ball volumes, Gaussian integrals of quadratic forms with a linear term, the fourth
+moment, the Chernoff bound for `χ²`).
+
+## `sorry` inventory
+
+None at present.
