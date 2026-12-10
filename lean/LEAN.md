@@ -80,6 +80,9 @@ Build: `lake build` (first build of Mathlib's cache takes a few minutes; later b
   `λ_D ≥ ε₀ατ_x²/(2(1+ωB²))` of `appC:eq:D2b` (`lamD_ge_of_D2b`) and `appC:eq:D2c`, as the paper states it uses.
   `appC:lem:Dprime`: all constants are explicit, `c₂` and `C` are chosen before the problem sequence, and
   `h_D ≲ calibration error + 1/n` is `h_D ≤ C (calibration error + 1/n)`; it assumes `0 ≤ B`.
+- `appC:lem:identities`(d) holds for every `A` with `S₀ ∪ A ∈ 𝒰` (including `A = ∅`); its Hessian blocks are stated
+  entrywise and as the full matrix identity. `appC:lem:schur`: index subsets are decidable predicates (as in `Det.lean`);
+  `{(H⁻¹)_{OO}}⁻¹` is `omitCurv O H`; (c) and (d) use only the lower Loewner bound and `λ ≤ λ̄`, and (d) allows `A = ∅`.
 - `appE:lem:T`(b) "continuously differentiable on `[0, ∞)`" is encoded as a derivative within `[0, ∞)` at every
   point together with `ContDiffOn ℝ 1`.
 - The chi-square tail bounds of Laurent and Massart, the Gaussian tail and Mills bounds and the net bounds, which the
@@ -119,7 +122,11 @@ Status: **proved** (no `sorry` in the declaration or its dependencies), **partia
 | appC:lem:mismatch | Mismatch remainder | `eD`, `eD_eq_blk`, `AU_quad_bounds`, `QU_ge`, `QU_div_ge`, `QU_le`, `QU_self`, `QU_le_of_dist`, `hess_QU_bounds`, `mismatchC1`, `opBound_three_QU` | proved |
 | appC:thm:identification | Identification | `popJ`, `popJ_split`, `contDiff_popJ`, `exists_popJ_min`, `betaStar`, `calErr`, `lamD`, `hD`, `lamPlus`, `idC2`, `RadiusCond`, `D2a`, `D2b`, `D2c`, `D2`, `D3`, `Problem.Calibration`, `lamD_ge_of_D2b`, `identification` | proved |
 | appC:lem:Dprime | A sufficient condition for calibration | `rCal`, `r3Cal`, `calThr`, `calC2`, `calC3`, `dprime_fixed`, `calibration_of_small` | proved |
-| appC:* (other 6) | Identities, curvature, Schur complements, omission curvature, variance ratios | | todo |
+| appC:lem:identities | Identities at the pseudo-true coefficient | `qStar`, `dStar`, `scoreBias`, `scoreVec`, `Problem.E1`, `popGrad_betaStar`, `identities_a`, `identities_b`, `identities_c`, `identities_d`, `hess_pad_identity`, `grad_pad`, `iteratedFDeriv_two_popJ` | proved |
+| appC:lem:varcurv | Variance-adjusted curvature | `varcurv`, `varcurv_star` | proved |
+| appC:lem:schur | Schur complements | `omitCurv`, `omitCurv_le_quad`, `exists_quad_eq_omitCurv`, `omitCurv_eq_schur`, `omitCurv_eq_blk_of_all`, `omitCurv_bounds`, `omitCurv_perturb`, `omitCurv_sub` | proved |
+| appC:cor:omission | Bounds on the omission curvature | `omissionCurv`, `omissionCurv₀`, `betaStarO`, `DeltaO`, `xiA`, `cross_block_le`, `omission` | proved |
+| appC:lem:sandwich, appC:prop:calibrated | Variance ratios | | todo |
 | appD:* (7 results) | Pure supermodels | | todo |
 | appE:lem:T | Threshold function | `thr_isGreatest`, `thr_bounds`, `F_minimizer`, `F_hasDerivWithinAt`, `F_hasDerivAt`, `continuous_F_deriv`, `F_contDiffOn`, `F_deriv_ge`, `F_strictMonoOn`, `F_antitoneOn`, `F_ge_iff`, `F_increment`, `lt_sqrt_two_mul_thr`, `thr_monotoneOn_w/ℓ/ν`, `thr_smul`, `sqrt_thr_add_le`, `sqrt_thr_nu_le` | proved |
 | appE:* (other 6) | Supports with omissions | | todo |
