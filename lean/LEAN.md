@@ -105,6 +105,13 @@ Build: `lake build` (first build of Mathlib's cache takes a few minutes; later b
   window: all but A1, A2; size(b): D1). `appE:cor:group` assumes `W > 0` eventually (`thr` is monotone in `ℓ` only for
   `w > 0`). `windowEps` is `½` where the paper's maximum is not positive, so `Slack` holds at every `n`; it equals the
   paper's expression eventually.
+- `appE:lem:decomp` (`AppE/Decomp.lean`, `DecompAux1`-`DecompAux5`): "`N(0, C)` on `ℝ^k`" is `IsCentGauss μ C`, every
+  linear functional `t ⬝ᵥ ·` has law `gaussianReal 0 (tᵀCt)` (Cramér–Wold; `IsCentGauss.ext` shows it determines the
+  measure); `𝐚` is also given as `F_♯N(0, I)` with `FFᵀ = Σ⋆` (no matrix square root). Conditioning on `e⋆` is a
+  measure-preserving Householder rotation of each noise row followed by Tonelli's theorem. (a) uses the stationarity
+  `popGrad_betaStar` instead of a vanishing mean. All parts assume `n ≥ 1` (otherwise `{𝐞 = 0}` is not null). In (c)
+  the tail pieces total `4e^{-x} ≤ 5e^{-x}` for every `x > 0`; the deterministic bound uses `H ⪰ 2λ₋I` and
+  `‖𝐚‖ ≤ 3√n`, so `c₂ = decompC2` is larger than the paper's.
 - `aS_nonneg` (DetCompare) and `aS_nonneg_of_posDef` (Upper) are duplicates.
 - `appB:lem:nets`: "max over 𝒩" is `Finset.sup'` (with a nonemptiness hypothesis, supplied by `IsNet.nonempty`);
   `‖M‖_op` of a symmetric matrix is `opNormSym M`, the supremum of `|xᵀMx|` over unit `x`, proved equal to the
@@ -218,7 +225,8 @@ Status: **proved** (no `sorry` in the declaration or its dependencies), **partia
 | appE:cor:group | A group of weak coordinates | `Problem.group`, `groupHyp_single_iff` | proved |
 | appE:prop:window | The slack condition | `window_a`, `window_b`, `windowEps` | proved |
 | appE:lem:size | Size bounds under the coherence condition | `size_a`, `size_b` | proved |
-| appE:lem:decomp, appE:prop:sum (2) | Supports with omissions | | todo |
+| appE:lem:decomp | Gaussian part of the true-model fit | `eStar`, `zE`, `chiE`, `SigmaStar`, `ebold`, `rStar`, `abold`, `ellE`, `deltaE`, `xiG`, `uvec`, `uG`, `eventG`; `decomp_a`, `decomp_b` (laws via `IsCentGauss`, independence `IndepFun`), `law_lin_uG`, `eventG_compl_le`, `Problem.decomp_c` (explicit `decompC2`), `decomp_c_core` | proved |
+| appE:prop:sum | The omission part of the capped sum | | todo |
 | appF:* (2) | Proof of the principal theorem | | todo |
 | appI:*, appG:lem:norms (7) | The Gaussian design | | todo |
 | appR:* (2) | The regression benchmark | | todo |
