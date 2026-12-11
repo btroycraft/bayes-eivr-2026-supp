@@ -12,7 +12,8 @@ from the comparison identity of Lemma `appA:lem:compare`, the split bound of Lem
 Departures.
 - The lower bound on `m_{S₀}` is the Gaussian-ball bound of the case `S = ∅` of Theorem
   `appA:thm:omit` (`OmitHyp.mU_ge_empty` at radius `r/2`, which needs `nλ₊r²/4 ≥ 4|S₀|`), in place
-  of Lemma `appA:lem:jensen`; it gives `-log(e^{n min J_{S₀}}m_{S₀}) ≤ (|S₀|/2)log(nλ₊/(2π)) + log 2`
+  of Lemma `appA:lem:jensen`; it gives
+  `-log(e^{n min J_{S₀}}m_{S₀}) ≤ (|S₀|/2)log(nλ₊/(2π)) + log 2`
   without the paper's term `M₄|S₀|²/(4nλ₋²)`.
 - The constant is `K₆ = max{(2π(e^{C_y} - 1)/ω)^{1/2}, (2πσ²τ_β²)^{1/2}, 1}` (`osumK6`), so that
   `e^{n min J_S}m_S ≤ 2K₆^{|S|}` (the paper's `C₆ = log K₆`, with `3` in place of `2`).

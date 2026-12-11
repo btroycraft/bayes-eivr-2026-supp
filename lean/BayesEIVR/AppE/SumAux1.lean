@@ -269,7 +269,8 @@ lemma osum_card_small_le {α : Type*} [DecidableEq α] (T : Finset α) (k : ℕ)
   rw [h1, Nat.cast_sum, h2]
   refine Finset.sum_le_sum fun i hi ↦ ?_
   rw [Finset.card_powersetCard]
-  have hc : ((T.card.choose i : ℕ) : ℝ) ≤ (T.card : ℝ) ^ i := by exact_mod_cast Nat.choose_le_pow _ _
+  have hc : ((T.card.choose i : ℕ) : ℝ) ≤ (T.card : ℝ) ^ i := by
+    exact_mod_cast Nat.choose_le_pow _ _
   have hk : (1 : ℝ) ≤ (k.choose i : ℕ) := by
     exact_mod_cast Nat.choose_pos (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))
   calc ((T.card.choose i : ℕ) : ℝ) ≤ (T.card : ℝ) ^ i := hc

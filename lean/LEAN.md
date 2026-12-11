@@ -112,6 +112,15 @@ Build: `lake build` (first build of Mathlib's cache takes a few minutes; later b
   `popGrad_betaStar` instead of a vanishing mean. All parts assume `n ≥ 1` (otherwise `{𝐞 = 0}` is not null). In (c)
   the tail pieces total `4e^{-x} ≤ 5e^{-x}` for every `x > 0`; the deterministic bound uses `H ⪰ 2λ₋I` and
   `‖𝐚‖ ≤ 3√n`, so `c₂ = decompC2` is larger than the paper's.
+- `appE:prop:sum` (`AppE/Sum.lean`, `SumAux1`-`SumAux18`; the three asymptotic lemmas of `SumAux18` were completed by
+  Gemini 4 Neon and verified here): the odds use the unrestricted posterior (posterior ratios do not depend on the
+  normalizing class). The levels of `𝓔_G` and `𝓔_𝒫` are `x = log log n` in place of `min{log n, √W}` (the probability
+  bound has the paper's form). The gap bound uses the Hessian-difference bound of `appB:thm:geometry`(b) in place of
+  the third-derivative bound, and the shift bound the averaged Hessian. `m_{S₀}` is bounded below by the Gaussian-ball
+  bound of `appA:thm:omit`, so no `M₄` term appears. The truncated first moment is computed from the Gaussian density,
+  with constant `2` in place of `2 + at`. `ε^{om}` merges the paper's two envelope terms, `η_W` uses `2Υ` for `4Υ`, and
+  the rank-free count is `2^{|S₀|}(p − |S₀| + 1)^{s̄}`. Constants are explicit (`osumA1`, `osumA2`, `osumKL`,
+  `osumEpsPsi`, `osumF1`, `osumF2`, `osumK6`) and differ from the paper's.
 - `aS_nonneg` (DetCompare) and `aS_nonneg_of_posDef` (Upper) are duplicates.
 - `appB:lem:nets`: "max over 𝒩" is `Finset.sup'` (with a nonemptiness hypothesis, supplied by `IsNet.nonempty`);
   `‖M‖_op` of a symmetric matrix is `opNormSym M`, the supremum of `|xᵀMx|` over unit `x`, proved equal to the
@@ -226,7 +235,7 @@ Status: **proved** (no `sorry` in the declaration or its dependencies), **partia
 | appE:prop:window | The slack condition | `window_a`, `window_b`, `windowEps` | proved |
 | appE:lem:size | Size bounds under the coherence condition | `size_a`, `size_b` | proved |
 | appE:lem:decomp | Gaussian part of the true-model fit | `eStar`, `zE`, `chiE`, `SigmaStar`, `ebold`, `rStar`, `abold`, `ellE`, `deltaE`, `xiG`, `uvec`, `uG`, `eventG`; `decomp_a`, `decomp_b` (laws via `IsCentGauss`, independence `IndepFun`), `law_lin_uG`, `eventG_compl_le`, `Problem.decomp_c` (explicit `decompC2`), `decomp_c_core` | proved |
-| appE:prop:sum | The omission part of the capped sum | | todo |
+| appE:prop:sum | The omission part of the capped sum | `Problem.omission_sum` (`C = 183`; `a_n = e^{-√W/2}`, `b_n = a_n + osumRF`, chosen before the grouping, `ε`, `ε_add`), per-support bounds `OsumCtx.local_odds` (`appE:eq:local-odds`), `OsumCtx.rankfree`, `OsumCtx.evidence` (`appE:eq:evidence`), `OsumCtx.display`, `osum_EP_prob`, `osum_Rom_moment` (`appE:eq:om-fm`), asymptotics `osum_RF_tendsto`, `osum_ctc_facts`, `osum_margin_eventually` (`AppE/Sum.lean`, `SumAux1`-`SumAux18`) | proved |
 | appF:* (2) | Proof of the principal theorem | | todo |
 | appI:*, appG:lem:norms (7) | The Gaussian design | | todo |
 | appR:* (2) | The regression benchmark | | todo |

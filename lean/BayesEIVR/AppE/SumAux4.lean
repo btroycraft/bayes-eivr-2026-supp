@@ -153,7 +153,8 @@ set_option maxHeartbeats 1000000 in
 /-- The Schur bound (b): `{({∇²J_U(b̂_U)}⁻¹)_{OO}}⁻¹ ⪰ f₁{({∇²E₀[J_U](β⋆, 0_A)}⁻¹)_{OO}}⁻¹`,
 `f₁ = (1 + λ₊ε^∪/λ₋²)⁻¹`, `ε^∪ = 10ωε + M₃(ε_b + (2γ_max/λ₋)^{1/2})`, `U = S₀ ∪ A`. -/
 theorem schur {A O : Finset (Fin p)} (hA : A ⊆ θ.suppᶜ) (hAs : A.card ≤ sbar) :
-    ∀ w : {j : (θ.supp ∪ A : Finset (Fin p)) // (j : Fin p) ∈ O} → ℝ, (1 + s.lamPlus B κ * (10 * s.ω * ε + s.M3 B κ * (s.epsBx θ κ B ε₀ (Real.log n) +
+    ∀ w : {j : (θ.supp ∪ A : Finset (Fin p)) // (j : Fin p) ∈ O} → ℝ,
+      (1 + s.lamPlus B κ * (10 * s.ω * ε + s.M3 B κ * (s.epsBx θ κ B ε₀ (Real.log n) +
         √(2 * gmax / s.lamMinus ε₀ B))) / s.lamMinus ε₀ B ^ 2)⁻¹ *
         (w ⬝ᵥ (s.omissionCurv θ O A *ᵥ w)) ≤
       w ⬝ᵥ (omitCurv (fun j : (θ.supp ∪ A : Finset (Fin p)) ↦ (j : Fin p) ∈ O)

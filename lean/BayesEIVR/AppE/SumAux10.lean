@@ -251,7 +251,8 @@ lemma measurableSet_osumEP (g : Finset (Fin p) → ι) (x : ℝ) :
 lemma measurable_osumRom (c εG lp W η : ℝ) : Measurable (s.osumRom θ c εG lp W η) := by
   unfold osumRom osumDO
   refine Finset.measurable_sum _ fun O _ ↦ Real.measurable_exp.comp ?_
-  refine measurable_const.sub (measurable_const.mul ((Measurable.max ?_ measurable_const).pow_const 2))
+  refine measurable_const.sub
+    (measurable_const.mul ((Measurable.max ?_ measurable_const).pow_const 2))
   exact (measurable_const.add (osum_measurable_dot _)).sub measurable_const
 
 /-- The truncated integrand `z ↦ e^{-(A + z)₊²/2}1{z ≥ -b}` of `appE:eq:trunc-fm`. -/
@@ -275,7 +276,8 @@ lemma measurable_osumZc (c : ℝ) (O : Finset (Fin p)) : Measurable (s.osumZc θ
 
 set_option maxHeartbeats 1000000 in
 -- the threshold computation
-/-- The per-set bound of the truncated first moment: with `A = c^{1/2}((2|O|Δ_O)^{1/2} - λ^{1/2}ε^G)`
+/-- The per-set bound of the truncated first moment: with
+`A = c^{1/2}((2|O|Δ_O)^{1/2} - λ^{1/2}ε^G)`
 and `t = t_𝒫(O)`, `E[e^{-(A + c^{1/2}ζ_O)₊²/2}1{c^{1/2}ζ_O ≥ -c^{1/2}ν_Ot}] ≤
 2e^{-|O|((1 + 2η)W + ℓ_O)}` under the margin. -/
 theorem osum_term_bound (hn : 0 < n) (g : Finset (Fin p) → ι) {x c εG lp W η : ℝ}

@@ -40,7 +40,8 @@ lemma osum_pad_restr {U : Finset (Fin p)} :
   rfl
 
 /-- The union `U = S₀ ∪ (S \ S₀)` of a support with the true support. -/
-noncomputable abbrev osumU (θ : Truth n p) (S : Finset (Fin p)) : Finset (Fin p) := θ.supp ∪ (S \ θ.supp)
+noncomputable abbrev osumU (θ : Truth n p) (S : Finset (Fin p)) : Finset (Fin p) :=
+  θ.supp ∪ (S \ θ.supp)
 
 lemma osum_subset_U (S : Finset (Fin p)) : S ⊆ osumU θ S := by
   intro j hj
@@ -97,7 +98,8 @@ lemma hdiff {T : Finset (Fin p)} (hT : T ∈ θ.calU sbar) (b b' u w : T → ℝ
     have := s.ω_pos; have := C.eps_nonneg; positivity
   nlinarith
 
-/-- `0 ≤ γ_A ≤ γ_max` with `γ_A = min J_{S₀} - min J_{S₀ ∪ A}`, for `A ⊆ S₀ᶜ`, `|A| ≤ s̄` (`γ_∅ = 0`). -/
+/-- `0 ≤ γ_A ≤ γ_max` with `γ_A = min J_{S₀} - min J_{S₀ ∪ A}`, for `A ⊆ S₀ᶜ`, `|A| ≤ s̄`
+(`γ_∅ = 0`). -/
 lemma gamma {A : Finset (Fin p)} (hA : A ⊆ θ.suppᶜ) (hAs : A.card ≤ sbar) :
     0 ≤ s.minJ (s.data θ ω) θ.supp - s.minJ (s.data θ ω) (θ.supp ∪ A) ∧
       s.minJ (s.data θ ω) θ.supp - s.minJ (s.data θ ω) (θ.supp ∪ A) ≤ gmax := by
@@ -149,7 +151,8 @@ lemma Hbar_quad {T : Finset (Fin p)} (hT : T ∈ θ.calU sbar) {b₀ b₁ : T �
     s.lamMinus ε₀ B * sqNorm k ≤ k ⬝ᵥ (s.Hbar (s.data θ ω) T b₀ b₁ *ᵥ k) ∧
       k ⬝ᵥ (s.Hbar (s.data θ ω) T b₀ b₁ *ᵥ k) ≤ s.lamPlus B κ * sqNorm k := by
   rw [s.Hbar_bilin C.hn]
-  have hc := (s.continuous_D2J_line C.hn (s.data θ ω) T b₀ (b₁ - b₀) k k).intervalIntegrable (μ := volume) 0 1
+  have hc := (s.continuous_D2J_line C.hn (s.data θ ω) T b₀ (b₁ - b₀) k k).intervalIntegrable
+    (μ := volume) 0 1
   have hb : ∀ t ∈ Icc (0 : ℝ) 1, s.lamMinus ε₀ B * sqNorm k ≤
         iteratedFDeriv ℝ 2 (s.J (s.data θ ω) T) (b₀ + t • (b₁ - b₀)) ![k, k] ∧
       iteratedFDeriv ℝ 2 (s.J (s.data θ ω) T) (b₀ + t • (b₁ - b₀)) ![k, k] ≤

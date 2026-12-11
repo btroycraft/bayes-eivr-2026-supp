@@ -174,7 +174,8 @@ theorem osum_eta_facts (hA1 : P.A1) (hA2 : P.A2) (hB1 : P.B1 s) (hE3 : P.E3 s)
           have e0 : 2 * c6 ^ 2 / (s.lamMinus ε₀ B * e * n) =
               2 * c6 ^ 2 / s.lamMinus ε₀ B * e⁻¹ * (1 / n) := by field_simp
           rw [e0]
-          exact mul_le_of_le_one_right (by positivity) (by rw [div_le_one (by positivity)]; exact hn1)
+          exact mul_le_of_le_one_right (by positivity)
+            (by rw [div_le_one (by positivity)]; exact hn1)
         have k2 := mul_le_mul_of_nonneg_left (hinv.trans
           (by linarith : 2 + √(P.osumV s n) ≤ 2 + √3 * √(P.W s n)))
           (by positivity : (0 : ℝ) ≤ 2 * c6 ^ 2 / s.lamMinus ε₀ B)

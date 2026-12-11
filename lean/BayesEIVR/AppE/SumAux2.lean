@@ -131,7 +131,8 @@ lemma osum_H_within (hn : 0 < n) {sbar : ℕ} {κ B x : ℝ} {ω : Noise n p}
   have hΔ := s.osum_HS0_dev θ hn hω
   have hΔs : Δᵀ = Δ := by simp only [Δ, transpose_sub, s.H_transpose, s.popH_transpose]
   have e1 : X ⬝ᵥ (s.Hfull D *ᵥ Y) = s.α ^ 2 * (X ⬝ᵥ (θ.G s *ᵥ Y)) + x' ⬝ᵥ (Δ *ᵥ y') := by
-    rw [← eX, ← eY, ← s.osum_H_dot D, show s.H D θ.supp = s.popH θ θ.supp + Δ by simp only [Δ, add_sub_cancel],
+    rw [← eX, ← eY, ← s.osum_H_dot D,
+      show s.H D θ.supp = s.popH θ θ.supp + Δ by simp only [Δ, add_sub_cancel],
       add_mulVec, dotProduct_add]
     congr 1
     rw [popH_eq_submatrix, dot_submatrix_mulVec, eX, eY]
