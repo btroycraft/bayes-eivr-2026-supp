@@ -53,7 +53,6 @@ import BayesEIVR.AppE.Decomp
 import BayesEIVR.AppE.Sum
 import BayesEIVR.AppG.Concentration
 import BayesEIVR.AppG.Gordon
-import BayesEIVR.AppR.Bench
 import BayesEIVR.AppF.Main
 import BayesEIVR.AppI.Coherence
 import BayesEIVR.AppI.Profile
