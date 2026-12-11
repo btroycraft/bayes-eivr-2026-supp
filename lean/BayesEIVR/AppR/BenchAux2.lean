@@ -7,8 +7,8 @@ import BayesEIVR.Truth
 Paper: Appendix R (`app:regression`), Lemma `appR:lem:odds`(b) (Gaussian maxima and weak law of
 large numbers for exponentiated squared standard normals).
 
-For `ζ₁, …, ζ_P` independent standard normal (`stdLaw P = Measure.pi fun _ : Fin P ↦ gaussianReal
-0 1`), `P ≥ 3`, and `u = 2 log P + log log P`:
+For `ζ₁, …, ζ_P` independent standard normal (`stdGauss (Fin P)`), `P ≥ 3`, and
+`u = 2 log P + log log P`:
 - `P{max_j ζ_j² > u} ≤ 1 / (π^{1/2} log P)` (`max_sq_gt_u_le`),
 - `P{max_j ζ_j² > 2 log P} ≤ 1 / (π log P)^{1/2}` (`max_sq_gt_two_log_le`),
 - `V = ∑_{j=1}^P exp(ζ_j² / 2)` satisfies `V / [2 P (log P / π)^{1/2}] → 1` in probability as
@@ -26,13 +26,6 @@ open MeasureTheory ProbabilityTheory Real Set Filter
 open scoped NNReal Topology
 
 namespace BayesEIVR.Regression
-
-/-- The law of `P` independent standard normal variables on `Fin P → ℝ`. -/
-noncomputable def stdLaw (P : ℕ) : Measure (Fin P → ℝ) :=
-  Measure.pi fun _ : Fin P ↦ gaussianReal 0 1
-
-instance (P : ℕ) : IsProbabilityMeasure (stdLaw P) := by
-  unfold stdLaw; infer_instance
 
 /-- The upper threshold `u = 2 log P + log log P` of Lemma `appR:lem:odds`(b). -/
 noncomputable def uLevel (P : ℕ) : ℝ :=
@@ -121,27 +114,29 @@ lemma gaussianReal_sq_gt_two_log_le {x : ℝ} (hx : 1 < x) :
 
 /-- Union bound over `Fin P` for `{∃ j, a < ζ_j²}`. -/
 lemma stdLaw_exists_sq_gt_le (P : ℕ) (a : ℝ) :
-    (stdLaw P {ζ : Fin P → ℝ | ∃ j : Fin P, a < ζ j ^ 2}).toReal ≤
+    (stdGauss (Fin P) {ζ : Fin P → ℝ | ∃ j : Fin P, a < ζ j ^ 2}).toReal ≤
       P * (gaussianReal 0 1 {z : ℝ | a < z ^ 2}).toReal := by
   have hmeas : MeasurableSet {z : ℝ | a < z ^ 2} :=
     measurableSet_lt measurable_const (by fun_prop)
   have hU : {ζ : Fin P → ℝ | ∃ j : Fin P, a < ζ j ^ 2} =
       ⋃ j : Fin P, (fun ζ : Fin P → ℝ ↦ ζ j) ⁻¹' {z : ℝ | a < z ^ 2} := by
     ext ζ; simp
-  have hev : ∀ j : Fin P, stdLaw P ((fun ζ : Fin P → ℝ ↦ ζ j) ⁻¹' {z : ℝ | a < z ^ 2}) =
+  have hev : ∀ j : Fin P,
+      stdGauss (Fin P) ((fun ζ : Fin P → ℝ ↦ ζ j) ⁻¹' {z : ℝ | a < z ^ 2}) =
       gaussianReal 0 1 {z : ℝ | a < z ^ 2} := fun j ↦
-    (measurePreserving_eval (fun _ : Fin P ↦ gaussianReal 0 1) j).measure_preimage
+    (measurePreserving_eval_stdGauss (ι := Fin P) j).measure_preimage
       hmeas.nullMeasurableSet
-  have hle : stdLaw P {ζ : Fin P → ℝ | ∃ j : Fin P, a < ζ j ^ 2} ≤
+  have hle : stdGauss (Fin P) {ζ : Fin P → ℝ | ∃ j : Fin P, a < ζ j ^ 2} ≤
       (P : ENNReal) * gaussianReal 0 1 {z : ℝ | a < z ^ 2} := by
     rw [hU]
-    calc stdLaw P (⋃ j : Fin P, (fun ζ : Fin P → ℝ ↦ ζ j) ⁻¹' {z : ℝ | a < z ^ 2})
-        ≤ ∑ j : Fin P, stdLaw P ((fun ζ : Fin P → ℝ ↦ ζ j) ⁻¹' {z : ℝ | a < z ^ 2}) :=
+    calc stdGauss (Fin P) (⋃ j : Fin P, (fun ζ : Fin P → ℝ ↦ ζ j) ⁻¹' {z : ℝ | a < z ^ 2})
+        ≤ ∑ j : Fin P,
+            stdGauss (Fin P) ((fun ζ : Fin P → ℝ ↦ ζ j) ⁻¹' {z : ℝ | a < z ^ 2}) :=
           measure_iUnion_fintype_le _ _
       _ = ∑ _j : Fin P, gaussianReal 0 1 {z : ℝ | a < z ^ 2} := by simp_rw [hev]
       _ = (P : ENNReal) * gaussianReal 0 1 {z : ℝ | a < z ^ 2} := by
           rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  calc (stdLaw P {ζ : Fin P → ℝ | ∃ j : Fin P, a < ζ j ^ 2}).toReal
+  calc (stdGauss (Fin P) {ζ : Fin P → ℝ | ∃ j : Fin P, a < ζ j ^ 2}).toReal
       ≤ ((P : ENNReal) * gaussianReal 0 1 {z : ℝ | a < z ^ 2}).toReal :=
         ENNReal.toReal_mono (by finiteness) hle
     _ = P * (gaussianReal 0 1 {z : ℝ | a < z ^ 2}).toReal := by
@@ -154,7 +149,8 @@ Status: proved. -/
 theorem max_sq_gt_u_le {P : ℕ} (hP : 3 ≤ P) :
     have hne : (Finset.univ : Finset (Fin P)).Nonempty :=
       Finset.univ_nonempty_iff.mpr ⟨⟨0, by omega⟩⟩
-    (stdLaw P {ζ : Fin P → ℝ | uLevel P < Finset.univ.sup' hne (fun j ↦ ζ j ^ 2)}).toReal ≤
+    (stdGauss (Fin P) {ζ : Fin P → ℝ |
+        uLevel P < Finset.univ.sup' hne (fun j ↦ ζ j ^ 2)}).toReal ≤
       (Real.sqrt π * Real.log P)⁻¹ := by
   intro hne
   have hlog : 1 < Real.log P := one_lt_log_of_three_le hP
@@ -205,7 +201,8 @@ Status: proved. -/
 theorem max_sq_gt_two_log_le {P : ℕ} (hP : 3 ≤ P) :
     have hne : (Finset.univ : Finset (Fin P)).Nonempty :=
       Finset.univ_nonempty_iff.mpr ⟨⟨0, by omega⟩⟩
-    (stdLaw P {ζ : Fin P → ℝ | 2 * Real.log P < Finset.univ.sup' hne (fun j ↦ ζ j ^ 2)}).toReal ≤
+    (stdGauss (Fin P) {ζ : Fin P → ℝ |
+        2 * Real.log P < Finset.univ.sup' hne (fun j ↦ ζ j ^ 2)}).toReal ≤
       (Real.sqrt (π * Real.log P))⁻¹ := by
   intro hne
   have hP1 : (1 : ℝ) < P := by
@@ -307,7 +304,7 @@ private lemma integral_truncTerm_sq_le {P : ℕ} (hP : 3 ≤ P) :
 /-- Variance bound for the truncated sum `V̄ = ∑_{j=1}^P X̄_j`:
 `E[(V̄ - 2 P (log P / π)^{1/2})²] ≤ 2 P² (log P / π)^{1/2}`. -/
 private lemma integral_truncSum_sub_sq_le {P : ℕ} (hP : 3 ≤ P) :
-    ∫ ζ, ((∑ j : Fin P, truncTerm P (ζ j)) - expHalfSqScale P) ^ 2 ∂stdLaw P ≤
+    ∫ ζ, ((∑ j : Fin P, truncTerm P (ζ j)) - expHalfSqScale P) ^ 2 ∂stdGauss (Fin P) ≤
       (P : ℝ) ^ 2 * (2 * Real.sqrt (Real.log P / π)) := by
   set μ := 2 * Real.sqrt (Real.log P / π)
   set f : ℝ → ℝ := fun z ↦ truncTerm P z - μ
@@ -345,9 +342,10 @@ private lemma integral_truncSum_sub_sq_le {P : ℕ} (hP : 3 ≤ P) :
     rw [hsc, ← Finset.sum_sub_distrib, sq, Finset.sum_mul]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [Finset.mul_sum]
-  have hint_ij : ∀ i j : Fin P, Integrable (fun ζ : Fin P → ℝ ↦ f (ζ i) * f (ζ j)) (stdLaw P) := by
+  have hint_ij : ∀ i j : Fin P,
+      Integrable (fun ζ : Fin P → ℝ ↦ f (ζ i) * f (ζ j)) (stdGauss (Fin P)) := by
     intro i j
-    have hm : ∀ k : Fin P, MemLp (fun ζ : Fin P → ℝ ↦ f (ζ k)) 2 (stdLaw P) := fun k ↦ by
+    have hm : ∀ k : Fin P, MemLp (fun ζ : Fin P → ℝ ↦ f (ζ k)) 2 (stdGauss (Fin P)) := fun k ↦ by
       have hf2 : MemLp f 2 (gaussianReal 0 1) := by
         refine MemLp.of_bound hf_int.aestronglyMeasurable ((P : ℝ) + |μ|) (ae_of_all _ fun z ↦ ?_)
         rw [Real.norm_eq_abs]
@@ -356,19 +354,18 @@ private lemma integral_truncSum_sub_sq_le {P : ℕ} (hP : 3 ≤ P) :
         calc |truncTerm P z - μ| ≤ |truncTerm P z| + |μ| := abs_sub _ _
           _ = truncTerm P z + |μ| := by rw [abs_of_nonneg h1]
           _ ≤ P + |μ| := by linarith
-      exact hf2.comp_measurePreserving
-        (measurePreserving_eval (fun _ : Fin P ↦ gaussianReal 0 1) k)
+      exact hf2.comp_measurePreserving (measurePreserving_eval_stdGauss (ι := Fin P) k)
     exact (hm i).integrable_mul (hm j)
   simp_rw [hrewrite]
   rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hint_ij i j]
-  calc ∑ i : Fin P, ∫ ζ, ∑ j : Fin P, f (ζ i) * f (ζ j) ∂stdLaw P
-      = ∑ i : Fin P, ∑ j : Fin P, ∫ ζ, f (ζ i) * f (ζ j) ∂stdLaw P := by
+  calc ∑ i : Fin P, ∫ ζ, ∑ j : Fin P, f (ζ i) * f (ζ j) ∂stdGauss (Fin P)
+      = ∑ i : Fin P, ∑ j : Fin P, ∫ ζ, f (ζ i) * f (ζ j) ∂stdGauss (Fin P) := by
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         exact integral_finsetSum _ fun j _ ↦ hint_ij i j
     _ = ∑ i : Fin P, ∑ j : Fin P,
           if i = j then ∫ z, f z * f z ∂gaussianReal 0 1 else 0 := by
         refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-        rw [stdLaw, integral_pi_mul (gaussianReal 0 1) f f i j, hf_mean, mul_zero]
+        rw [integral_pi_mul (gaussianReal 0 1) f f i j, hf_mean, mul_zero]
     _ = ∑ _i : Fin P, ∫ z, f z * f z ∂gaussianReal 0 1 := by
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         simp
@@ -382,7 +379,7 @@ private lemma integral_truncSum_sub_sq_le {P : ℕ} (hP : 3 ≤ P) :
 
 Status: proved. -/
 theorem expHalfSqSum_ratio_tail {P : ℕ} (hP : 3 ≤ P) {ε : ℝ} (hε : 0 < ε) :
-    (stdLaw P {ζ : Fin P → ℝ | ε < |expHalfSqSum P ζ / expHalfSqScale P - 1|}).toReal ≤
+    (stdGauss (Fin P) {ζ : Fin P → ℝ | ε < |expHalfSqSum P ζ / expHalfSqScale P - 1|}).toReal ≤
       (Real.sqrt (π * Real.log P))⁻¹ + Real.sqrt π / (2 * ε ^ 2 * Real.sqrt (Real.log P)) := by
   have hlog : 0 < Real.log P := lt_trans zero_lt_one (one_lt_log_of_three_le hP)
   have hP0 : (0 : ℝ) < P := by positivity
@@ -413,12 +410,12 @@ theorem expHalfSqSum_ratio_tail {P : ℕ} (hP : 3 ≤ P) {ε : ℝ} (hε : 0 < �
   -- Bound `P(E1)`
   have hne : (Finset.univ : Finset (Fin P)).Nonempty :=
     Finset.univ_nonempty_iff.mpr ⟨⟨0, by omega⟩⟩
-  have hE1 : (stdLaw P E1).toReal ≤ (Real.sqrt (π * Real.log P))⁻¹ := by
+  have hE1 : (stdGauss (Fin P) E1).toReal ≤ (Real.sqrt (π * Real.log P))⁻¹ := by
     have h := max_sq_gt_two_log_le hP
     convert h using 3
     ext ζ; simp [E1, Finset.lt_sup'_iff]
   -- Bound `P(E2)` via Markov's inequality
-  have hVbar_int : Integrable (fun ζ ↦ (Vbar ζ - S) ^ 2) (stdLaw P) := by
+  have hVbar_int : Integrable (fun ζ ↦ (Vbar ζ - S) ^ 2) (stdGauss (Fin P)) := by
     have hmeas : Measurable (fun ζ ↦ (Vbar ζ - S) ^ 2) :=
       ((Finset.measurable_sum _ fun j _ ↦
         (measurable_truncTerm P).comp (measurable_pi_apply j)).sub measurable_const).pow_const 2
@@ -435,11 +432,11 @@ theorem expHalfSqSum_ratio_tail {P : ℕ} (hP : 3 ≤ P) {ε : ℝ} (hε : 0 < �
         _ ≤ (P : ℝ) * P + S := by linarith
     rw [sq_le_sq, abs_of_nonneg (show 0 ≤ (P : ℝ) * P + S by positivity)]
     exact hbd
-  have hmarkov := mul_meas_ge_le_integral_of_nonneg (μ := stdLaw P)
+  have hmarkov := mul_meas_ge_le_integral_of_nonneg (μ := stdGauss (Fin P))
     (ae_of_all _ fun ζ ↦ sq_nonneg (Vbar ζ - S)) hVbar_int ((ε * S) ^ 2)
-  have hE2 : (stdLaw P E2).toReal ≤ Real.sqrt π / (2 * ε ^ 2 * Real.sqrt (Real.log P)) := by
+  have hE2 : (stdGauss (Fin P) E2).toReal ≤ Real.sqrt π / (2 * ε ^ 2 * Real.sqrt (Real.log P)) := by
     have hcpos : 0 < (ε * S) ^ 2 := by positivity
-    have h1 : (ε * S) ^ 2 * (stdLaw P E2).toReal ≤ (P : ℝ) ^ 2 * μ :=
+    have h1 : (ε * S) ^ 2 * (stdGauss (Fin P) E2).toReal ≤ (P : ℝ) ^ 2 * μ :=
       hmarkov.trans (integral_truncSum_sub_sq_le hP)
     rw [← le_div_iff₀' hcpos] at h1
     refine h1.trans_eq ?_
@@ -450,10 +447,10 @@ theorem expHalfSqSum_ratio_tail {P : ℕ} (hP : 3 ≤ P) {ε : ℝ} (hε : 0 < �
     have hpos2 : 0 < Real.sqrt π := Real.sqrt_pos.mpr pi_pos
     simp only [μ, hsq]
     field_simp
-  calc (stdLaw P {ζ : Fin P → ℝ | ε < |expHalfSqSum P ζ / S - 1|}).toReal
-      ≤ (stdLaw P E1 + stdLaw P E2).toReal :=
+  calc (stdGauss (Fin P) {ζ : Fin P → ℝ | ε < |expHalfSqSum P ζ / S - 1|}).toReal
+      ≤ (stdGauss (Fin P) E1 + stdGauss (Fin P) E2).toReal :=
         ENNReal.toReal_mono (by finiteness) ((measure_mono hsub).trans (measure_union_le _ _))
-    _ = (stdLaw P E1).toReal + (stdLaw P E2).toReal :=
+    _ = (stdGauss (Fin P) E1).toReal + (stdGauss (Fin P) E2).toReal :=
         ENNReal.toReal_add (by finiteness) (by finiteness)
     _ ≤ (Real.sqrt (π * Real.log P))⁻¹ + Real.sqrt π / (2 * ε ^ 2 * Real.sqrt (Real.log P)) :=
         add_le_add hE1 hE2
@@ -464,7 +461,8 @@ theorem expHalfSqSum_ratio_tail {P : ℕ} (hP : 3 ≤ P) {ε : ℝ} (hε : 0 < �
 Status: proved. -/
 theorem expHalfSqSum_ratio_tendsto {ε : ℝ} (hε : 0 < ε) :
     Tendsto
-      (fun P ↦ (stdLaw P {ζ : Fin P → ℝ | ε < |expHalfSqSum P ζ / expHalfSqScale P - 1|}).toReal)
+      (fun P ↦ (stdGauss (Fin P) {ζ : Fin P → ℝ |
+        ε < |expHalfSqSum P ζ / expHalfSqScale P - 1|}).toReal)
       atTop (𝓝 0) := by
   have hlog : Tendsto (fun P : ℕ ↦ Real.log P) atTop atTop :=
     Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop

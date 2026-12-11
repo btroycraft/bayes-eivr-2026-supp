@@ -1,4 +1,5 @@
 import BayesEIVR.AppB.Moments
+import BayesEIVR.MatrixNorms
 import BayesEIVR.Threshold
 
 /-!
@@ -27,85 +28,6 @@ Mathlib's `f =o[atTop] g`.
 open Filter Topology Asymptotics Matrix
 
 namespace BayesEIVR
-
-section OpNormRect
-
-variable {α β : Type*} [Fintype α] [Fintype β]
-
-/-- The Euclidean operator norm `‖M‖_op = sup {|xᵀ M y| : ‖x‖ = ‖y‖ = 1}` of a rectangular matrix
-(`0` when there is no unit vector). -/
-noncomputable def opNormRect (M : Matrix α β ℝ) : ℝ :=
-  ⨆ (x : {x : α → ℝ // sqNorm x = 1}) (y : {y : β → ℝ // sqNorm y = 1}), |x.1 ⬝ᵥ (M *ᵥ y.1)|
-
-lemma abs_le_one_of_sqNorm_eq_one {x : α → ℝ} (hx : sqNorm x = 1) (i : α) : |x i| ≤ 1 := by
-  have : x i ^ 2 ≤ sqNorm x :=
-    Finset.single_le_sum (f := fun j ↦ x j ^ 2) (fun j _ ↦ sq_nonneg _) (Finset.mem_univ i)
-  rw [hx] at this
-  exact (sq_le_one_iff_abs_le_one _).mp this
-
-lemma abs_dot_mulVec_le_sum (M : Matrix α β ℝ) {x : α → ℝ} {y : β → ℝ} (hx : sqNorm x = 1)
-    (hy : sqNorm y = 1) : |x ⬝ᵥ (M *ᵥ y)| ≤ ∑ i, ∑ j, |M i j| := by
-  simp only [dotProduct, mulVec, Finset.mul_sum]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
-  rw [abs_mul, abs_mul]
-  calc |x i| * (|M i j| * |y j|) ≤ 1 * (|M i j| * 1) := by
-        gcongr
-        · exact abs_le_one_of_sqNorm_eq_one hx i
-        · exact abs_le_one_of_sqNorm_eq_one hy j
-    _ = |M i j| := by ring
-
-lemma opNormRect_nonneg (M : Matrix α β ℝ) : 0 ≤ opNormRect M :=
-  Real.iSup_nonneg fun _ ↦ Real.iSup_nonneg fun _ ↦ abs_nonneg _
-
-lemma abs_dot_le_opNormRect_of_unit (M : Matrix α β ℝ) {x : α → ℝ} {y : β → ℝ}
-    (hx : sqNorm x = 1) (hy : sqNorm y = 1) : |x ⬝ᵥ (M *ᵥ y)| ≤ opNormRect M := by
-  have hsum : 0 ≤ ∑ i, ∑ j, |M i j| :=
-    Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
-  have hin : ∀ x' : {x : α → ℝ // sqNorm x = 1},
-      (⨆ y : {y : β → ℝ // sqNorm y = 1}, |x'.1 ⬝ᵥ (M *ᵥ y.1)|) ≤ ∑ i, ∑ j, |M i j| :=
-    fun x' ↦ Real.iSup_le (fun y ↦ abs_dot_mulVec_le_sum M x'.2 y.2) hsum
-  have h1 : |x ⬝ᵥ (M *ᵥ y)| ≤ ⨆ y' : {y : β → ℝ // sqNorm y = 1}, |x ⬝ᵥ (M *ᵥ y'.1)| :=
-    le_ciSup (f := fun y' : {y : β → ℝ // sqNorm y = 1} ↦ |x ⬝ᵥ (M *ᵥ y'.1)|)
-      ⟨∑ i, ∑ j, |M i j|, by rintro _ ⟨y', rfl⟩; exact abs_dot_mulVec_le_sum M hx y'.2⟩ ⟨y, hy⟩
-  exact h1.trans (le_ciSup (f := fun x' : {x : α → ℝ // sqNorm x = 1} ↦
-      ⨆ y : {y : β → ℝ // sqNorm y = 1}, |x'.1 ⬝ᵥ (M *ᵥ y.1)|)
-    ⟨∑ i, ∑ j, |M i j|, by rintro _ ⟨x', rfl⟩; exact hin x'⟩ ⟨x, hx⟩)
-
-/-- `|xᵀ M y| ≤ ‖M‖_op ‖x‖ ‖y‖`. -/
-lemma abs_dot_le_opNormRect (M : Matrix α β ℝ) (x : α → ℝ) (y : β → ℝ) :
-    |x ⬝ᵥ (M *ᵥ y)| ≤ opNormRect M * √(sqNorm x) * √(sqNorm y) := by
-  by_cases hx : sqNorm x = 0
-  · rw [(sqNorm_eq_zero_iff x).mp hx]; simp [sqNorm]
-  by_cases hy : sqNorm y = 0
-  · rw [(sqNorm_eq_zero_iff y).mp hy]; simp [sqNorm]
-  have hcx : 0 < √(sqNorm x) := Real.sqrt_pos.mpr (lt_of_le_of_ne (sqNorm_nonneg _) (Ne.symm hx))
-  have hcy : 0 < √(sqNorm y) := Real.sqrt_pos.mpr (lt_of_le_of_ne (sqNorm_nonneg _) (Ne.symm hy))
-  have hux : sqNorm ((√(sqNorm x))⁻¹ • x) = 1 := by
-    rw [sqNorm_smul, inv_pow, Real.sq_sqrt (sqNorm_nonneg _), inv_mul_cancel₀ hx]
-  have huy : sqNorm ((√(sqNorm y))⁻¹ • y) = 1 := by
-    rw [sqNorm_smul, inv_pow, Real.sq_sqrt (sqNorm_nonneg _), inv_mul_cancel₀ hy]
-  have h := abs_dot_le_opNormRect_of_unit M hux huy
-  rw [mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul, smul_eq_mul, abs_mul, abs_mul,
-    abs_inv, abs_inv, abs_of_pos hcx, abs_of_pos hcy] at h
-  have : |x ⬝ᵥ (M *ᵥ y)| = √(sqNorm x) * (√(sqNorm y) *
-      ((√(sqNorm x))⁻¹ * ((√(sqNorm y))⁻¹ * |x ⬝ᵥ (M *ᵥ y)|))) := by
-    field_simp
-  rw [this]
-  calc √(sqNorm x) * (√(sqNorm y) * ((√(sqNorm x))⁻¹ * ((√(sqNorm y))⁻¹ * |x ⬝ᵥ (M *ᵥ y)|)))
-      ≤ √(sqNorm x) * (√(sqNorm y) * opNormRect M) := by
-        gcongr
-        calc (√(sqNorm x))⁻¹ * ((√(sqNorm y))⁻¹ * |x ⬝ᵥ (M *ᵥ y)|)
-            = (√(sqNorm y))⁻¹ * ((√(sqNorm x))⁻¹ * |x ⬝ᵥ (M *ᵥ y)|) := by ring
-          _ ≤ opNormRect M := h
-    _ = opNormRect M * √(sqNorm x) * √(sqNorm y) := by ring
-
-/-- A bound on `|xᵀ M y|` over unit vectors bounds `‖M‖_op`. -/
-lemma opNormRect_le (M : Matrix α β ℝ) {c : ℝ} (hc : 0 ≤ c)
-    (h : ∀ x y, sqNorm x = 1 → sqNorm y = 1 → |x ⬝ᵥ (M *ᵥ y)| ≤ c) : opNormRect M ≤ c :=
-  Real.iSup_le (fun x ↦ Real.iSup_le (fun y ↦ h x.1 y.1 x.2 y.2) hc) hc
-
-end OpNormRect
 
 /-- The capped class `𝒞 = {S : |S| ≤ s̄}` of A0; the posterior of A0 is the support posterior
 restricted to `𝒞` (`Scales.posterior` with this class). -/

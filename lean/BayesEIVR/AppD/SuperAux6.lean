@@ -179,9 +179,9 @@ theorem leak_B2 (S : Finset (Fin p)) (hS : 0 < S.card) (x : Fin n → ℝ) {t : 
           {z | 2 * √(m * t) + 2 * t < sqNorm z - m}) := measure_mono hsub
     _ ≤ (noiseLaw n p).map (fun ω i ↦ ∑ k, W i k * noiseCoord k ω)
           {z | 2 * √(m * t) + 2 * t < sqNorm z - m} := Measure.le_map_apply hm.aemeasurable _
-    _ = (Measure.pi fun _ : Fin m ↦ gaussianReal 0 1)
+    _ = stdGauss (Fin m)
           {z | 2 * √(m * t) + 2 * t < sqNorm z - m} := by rw [leakMapOrth W hW]
-    _ = ENNReal.ofReal ((Measure.pi fun _ : Fin m ↦ gaussianReal 0 1)
+    _ = ENNReal.ofReal (stdGauss (Fin m)
           {z | 2 * √(m * t) + 2 * t < sqNorm z - m}).toReal :=
         (ENNReal.ofReal_toReal (measure_ne_top _ _)).symm
     _ ≤ ENNReal.ofReal (Real.exp (-t)) := ENNReal.ofReal_le_ofReal (chiSq_upper_tail hS ht)

@@ -68,7 +68,7 @@ theorem scoreBias_cond_law (s : Scales) {n p : ℕ} (hn : 0 < n) (β0 : Fin p �
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   have hσ := s.σ_pos
   have hsc := measurePreserving_scaleMat_design s n {j : Fin p // j ∉ S0}
-  have hmu := GaussConc.measurePreserving_matUncurry (Fin n) {j : Fin p // j ∉ S0}
+  have hmu := measurePreserving_matUncurry (Fin n) {j : Fin p // j ∉ S0}
   -- Linear map `W` from uncurried standard Gaussian entries to `{j // j ∉ S0} → ℝ`
   let W : {j : Fin p // j ∉ S0} → (Fin n × {j : Fin p // j ∉ S0}) → ℝ :=
     fun j q ↦
@@ -109,7 +109,7 @@ theorem scoreBias_cond_law (s : Scales) {n p : ℕ} (hn : 0 < n) (β0 : Fin p �
         ((designColSplitEquiv S0).symm.measurable.comp (measurable_const.prodMk measurable_id))
   have hlin_eq : f ∘ (fun V ↦ (s.τx * s.σ) • V) =
       (fun z j ↦ ∑ q, W j q * z q) ∘
-        GaussConc.matUncurryEquiv (Fin n) {j : Fin p // j ∉ S0} := by
+        matUncurryEquiv (Fin n) {j : Fin p // j ∉ S0} := by
     funext V j
     simp only [Function.comp_apply, f, Fintype.sum_prod_type]
     have hcol_eq : colSubmatrix (designColMerge S0 (XS, (s.τx * s.σ) • V)) S0 = XS := by
@@ -406,60 +406,11 @@ private lemma trunc_second_moment_le {a : ℝ} (ha : √2 ≤ a) {u : ℝ} (_hu0
           (by positivity)
     _ = 4 * Real.exp (a ^ 2 / 2) / (√(2 * π) * a) := by ring
 
-/-- Expectation of a function of a single coordinate under `stdGaussLaw (Fin m)`. -/
-private lemma integral_stdGauss_coord {m : ℕ} (j : Fin m) (h : ℝ → ℝ) :
-    ∫ ζ, h (ζ j) ∂GaussConc.stdGaussLaw (Fin m) = ∫ x, h x ∂gaussianReal 0 1 := by
-  let F : Fin m → ℝ → ℝ := fun k x ↦ if k = j then h x else 1
-  have hprod : ∀ ζ : Fin m → ℝ, ∏ k : Fin m, F k (ζ k) = h (ζ j) := fun ζ ↦ by
-    simp [F]
-  calc ∫ ζ, h (ζ j) ∂GaussConc.stdGaussLaw (Fin m)
-      = ∫ ζ, ∏ k : Fin m, F k (ζ k) ∂Measure.pi (fun _ : Fin m ↦ gaussianReal 0 1) := by
-        simp_rw [hprod]
-    _ = ∏ k : Fin m, ∫ x, F k x ∂gaussianReal 0 1 :=
-        MeasureTheory.integral_fintype_prod_eq_prod _
-    _ = ∫ x, h x ∂gaussianReal 0 1 := by
-        have h1 : ∀ k : Fin m, ∫ x, F k x ∂gaussianReal 0 1 =
-            if k = j then ∫ x, h x ∂gaussianReal 0 1 else 1 := fun k ↦ by
-          by_cases hk : k = j <;> simp [F, hk]
-        simp [h1]
-
-/-- Expectation of a product of two distinct coordinates under `stdGaussLaw (Fin m)`. -/
-private lemma integral_stdGauss_two_coords {m : ℕ} {j₁ j₂ : Fin m} (hne : j₁ ≠ j₂) (h : ℝ → ℝ) :
-    ∫ ζ, h (ζ j₁) * h (ζ j₂) ∂GaussConc.stdGaussLaw (Fin m) =
-      (∫ x, h x ∂gaussianReal 0 1) ^ 2 := by
-  let F : Fin m → ℝ → ℝ := fun k x ↦ if k = j₁ ∨ k = j₂ then h x else 1
-  have hprod : ∀ ζ : Fin m → ℝ, ∏ k : Fin m, F k (ζ k) = h (ζ j₁) * h (ζ j₂) := fun ζ ↦ by
-    rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ j₁)]
-    have hj₂ : j₂ ∈ Finset.univ.erase j₁ := Finset.mem_erase.mpr ⟨hne.symm, Finset.mem_univ _⟩
-    rw [← Finset.mul_prod_erase _ _ hj₂]
-    have hrest : ∏ k ∈ (Finset.univ.erase j₁).erase j₂, F k (ζ k) = 1 :=
-      Finset.prod_eq_one fun k hk ↦ by
-        have hk2 := Finset.mem_erase.mp hk
-        have hk1 := Finset.mem_erase.mp hk2.2
-        simp [F, hk1.1, hk2.1]
-    simp [F, hrest]
-  calc ∫ ζ, h (ζ j₁) * h (ζ j₂) ∂GaussConc.stdGaussLaw (Fin m)
-      = ∫ ζ, ∏ k : Fin m, F k (ζ k) ∂Measure.pi (fun _ : Fin m ↦ gaussianReal 0 1) := by
-        simp_rw [hprod]
-    _ = ∏ k : Fin m, ∫ x, F k x ∂gaussianReal 0 1 :=
-        MeasureTheory.integral_fintype_prod_eq_prod _
-    _ = (∫ x, h x ∂gaussianReal 0 1) ^ 2 := by
-        rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ j₁)]
-        have hj₂ : j₂ ∈ Finset.univ.erase j₁ :=
-          Finset.mem_erase.mpr ⟨hne.symm, Finset.mem_univ _⟩
-        rw [← Finset.mul_prod_erase _ _ hj₂]
-        have hrest : ∏ k ∈ (Finset.univ.erase j₁).erase j₂, ∫ x, F k x ∂gaussianReal 0 1 = 1 :=
-          Finset.prod_eq_one fun k hk ↦ by
-            have hk2 := Finset.mem_erase.mp hk
-            have hk1 := Finset.mem_erase.mp hk2.2
-            simp [F, hk1.1, hk2.1]
-        simp [F, hrest, sq]
-
 /-- Chebyshev bound for the empirical average of bounded i.i.d. functions of standard normals. -/
 private lemma stdGauss_avg_chebyshev {m : ℕ} (hm : 1 ≤ m) (f : ℝ → ℝ) (hf_meas : Measurable f)
     {M : ℝ} (hf_bdd : ∀ x, |f x| ≤ M) :
     let μf := ∫ x, f x ∂gaussianReal 0 1
-    GaussConc.stdGaussLaw (Fin m)
+    stdGauss (Fin m)
       {ζ | μf + 1 < (1 / (m : ℝ)) * ∑ j : Fin m, f (ζ j)} ≤
       ENNReal.ofReal ((1 / (m : ℝ)) * ∫ x, f x ^ 2 ∂gaussianReal 0 1) := by
   intro μf
@@ -497,7 +448,7 @@ private lemma stdGauss_avg_chebyshev {m : ℕ} (hm : 1 ≤ m) (f : ℝ → ℝ) 
   let S : (Fin m → ℝ) → ℝ := fun ζ ↦ (1 / (m : ℝ)) * ∑ j : Fin m, g (ζ j)
   have hS_meas : Measurable S :=
     (Finset.measurable_sum Finset.univ fun j _ ↦ hg_meas.comp (measurable_pi_apply j)).const_mul _
-  have hS2_int : Integrable (fun ζ ↦ S ζ ^ 2) (GaussConc.stdGaussLaw (Fin m)) := by
+  have hS2_int : Integrable (fun ζ ↦ S ζ ^ 2) (stdGauss (Fin m)) := by
     refine Integrable.of_bound (hS_meas.pow_const 2).aestronglyMeasurable ((M + |μf|) ^ 2)
       (ae_of_all _ fun ζ ↦ ?_)
     rw [Real.norm_of_nonneg (sq_nonneg _), ← sq_abs]
@@ -511,7 +462,7 @@ private lemma stdGauss_avg_chebyshev {m : ℕ} (hm : 1 ≤ m) (f : ℝ → ℝ) 
         _ = M + |μf| := by simp [Finset.sum_const]; field_simp
     exact pow_le_pow_left₀ (abs_nonneg _) hS_le 2
   have hpair_int : ∀ j₁ j₂ : Fin m,
-      Integrable (fun ζ : Fin m → ℝ ↦ g (ζ j₁) * g (ζ j₂)) (GaussConc.stdGaussLaw (Fin m)) := by
+      Integrable (fun ζ : Fin m → ℝ ↦ g (ζ j₁) * g (ζ j₂)) (stdGauss (Fin m)) := by
     intro j₁ j₂
     refine Integrable.of_bound
       ((hg_meas.comp (measurable_pi_apply j₁)).mul
@@ -519,7 +470,7 @@ private lemma stdGauss_avg_chebyshev {m : ℕ} (hm : 1 ≤ m) (f : ℝ → ℝ) 
       ((M + |μf|) ^ 2) (ae_of_all _ fun ζ ↦ ?_)
     rw [Real.norm_eq_abs, abs_mul, sq]
     exact mul_le_mul (hg_bdd _) (hg_bdd _) (abs_nonneg _) (by positivity)
-  have hS2_eq : ∫ ζ, S ζ ^ 2 ∂GaussConc.stdGaussLaw (Fin m) =
+  have hS2_eq : ∫ ζ, S ζ ^ 2 ∂stdGauss (Fin m) =
       (1 / (m : ℝ)) * ∫ x, g x ^ 2 ∂gaussianReal 0 1 := by
     have hexp : ∀ ζ : Fin m → ℝ, S ζ ^ 2 =
         (1 / (m : ℝ) ^ 2) * ∑ j₁ : Fin m, ∑ j₂ : Fin m, g (ζ j₁) * g (ζ j₂) := by
@@ -533,19 +484,19 @@ private lemma stdGauss_avg_chebyshev {m : ℕ} (hm : 1 ≤ m) (f : ℝ → ℝ) 
       integral_finsetSum Finset.univ fun j₁ _ ↦
         integrable_finsetSum Finset.univ fun j₂ _ ↦ hpair_int j₁ j₂]
     have hinner : ∀ j₁ : Fin m,
-        ∫ ζ, (∑ j₂ : Fin m, g (ζ j₁) * g (ζ j₂)) ∂GaussConc.stdGaussLaw (Fin m) =
+        ∫ ζ, (∑ j₂ : Fin m, g (ζ j₁) * g (ζ j₂)) ∂stdGauss (Fin m) =
           ∫ x, g x ^ 2 ∂gaussianReal 0 1 := by
       intro j₁
       rw [integral_finsetSum Finset.univ fun j₂ _ ↦ hpair_int j₁ j₂]
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ j₁)]
       have hoff : ∑ j₂ ∈ Finset.univ.erase j₁,
-          ∫ ζ, g (ζ j₁) * g (ζ j₂) ∂GaussConc.stdGaussLaw (Fin m) = 0 :=
+          ∫ ζ, g (ζ j₁) * g (ζ j₂) ∂stdGauss (Fin m) = 0 :=
         Finset.sum_eq_zero fun j₂ hj₂ ↦ by
-          rw [integral_stdGauss_two_coords (Finset.mem_erase.mp hj₂).1.symm g, hg_mean,
-            zero_pow two_ne_zero]
+          rw [integral_pi_mul (gaussianReal 0 1) g g j₁ j₂,
+            if_neg (Finset.mem_erase.mp hj₂).1.symm, hg_mean, mul_zero]
       rw [hoff, add_zero]
       simp_rw [← sq]
-      exact integral_stdGauss_coord j₁ (fun x ↦ g x ^ 2)
+      exact integral_pi_eval (gaussianReal 0 1) (fun x ↦ g x ^ 2) j₁
     simp_rw [hinner, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
     field_simp
   have hsub : {ζ : Fin m → ℝ | μf + 1 < (1 / (m : ℝ)) * ∑ j : Fin m, f (ζ j)} ⊆
@@ -560,10 +511,10 @@ private lemma stdGauss_avg_chebyshev {m : ℕ} (hm : 1 ≤ m) (f : ℝ → ℝ) 
     nlinarith
   have hmarkov := mul_meas_ge_le_integral_of_nonneg (ae_of_all _ fun ζ ↦ sq_nonneg (S ζ)) hS2_int 1
   rw [one_mul, hS2_eq] at hmarkov
-  calc GaussConc.stdGaussLaw (Fin m)
+  calc stdGauss (Fin m)
         {ζ | μf + 1 < (1 / (m : ℝ)) * ∑ j : Fin m, f (ζ j)}
-      ≤ GaussConc.stdGaussLaw (Fin m) {ζ | 1 ≤ S ζ ^ 2} := measure_mono hsub
-    _ = ENNReal.ofReal (GaussConc.stdGaussLaw (Fin m) {ζ | 1 ≤ S ζ ^ 2}).toReal :=
+      ≤ stdGauss (Fin m) {ζ | 1 ≤ S ζ ^ 2} := measure_mono hsub
+    _ = ENNReal.ofReal (stdGauss (Fin m) {ζ | 1 ≤ S ζ ^ 2}).toReal :=
         (ENNReal.ofReal_toReal (measure_ne_top _ _)).symm
     _ ≤ ENNReal.ofReal ((1 / (m : ℝ)) * ∫ x, g x ^ 2 ∂gaussianReal 0 1) :=
         ENNReal.ofReal_le_ofReal hmarkov
@@ -580,7 +531,7 @@ section ProfileMain
 `ζ ∼ N_m(0, I)`, outside probability at most `89 * log(log m) / √(log m)`,
 `(1 / m) ∑ⱼ exp(u ζⱼ² / 2) ≤ 3 (1 - u)^{-1/2}` for every `0 ≤ u < 1`. -/
 theorem profile_stdGauss {m : ℕ} (hm : 3 ≤ m) :
-    GaussConc.stdGaussLaw (Fin m)
+    stdGauss (Fin m)
       {ζ | ∃ u : ℝ, 0 ≤ u ∧ u < 1 ∧
         3 * (1 - u) ^ (-(1 / 2 : ℝ)) < (1 / (m : ℝ)) * ∑ j : Fin m, Real.exp (u * ζ j ^ 2 / 2)} ≤
       ENNReal.ofReal (89 * Real.log (Real.log m) / √(Real.log m)) := by
@@ -746,19 +697,19 @@ theorem profile_stdGauss {m : ℕ} (hm : 3 ≤ m) :
     have hBi := hB' (i + 1) hi1_mem
     nlinarith
   -- Step 2: Bound `P(EA) ≤ 1 / √(π log m)` via `gaussianReal_Ioi_le_mills`
-  have hPA : GaussConc.stdGaussLaw (Fin m) EA ≤ ENNReal.ofReal (1 / √(π * Real.log m)) := by
+  have hPA : stdGauss (Fin m) EA ≤ ENNReal.ofReal (1 / √(π * Real.log m)) := by
     have hEA_eq : EA = ⋃ j ∈ (Finset.univ : Finset (Fin m)), {ζ | a < |ζ j|} := by
       ext ζ; simp only [EA, mem_ofPred_eq, mem_iUnion, Finset.mem_univ, exists_true_left]
       refine exists_congr fun j ↦ ?_
       rw [← ha2, sq_lt_sq, abs_of_pos ha_pos]
     rw [hEA_eq]
     have hcoord : ∀ j : Fin m,
-        GaussConc.stdGaussLaw (Fin m) {ζ | a < |ζ j|} ≤
+        stdGauss (Fin m) {ζ | a < |ζ j|} ≤
           ENNReal.ofReal (1 / (m * √(π * Real.log m))) := by
       intro j
       have hmp : MeasurePreserving (fun ζ : Fin m → ℝ ↦ ζ j)
-          (GaussConc.stdGaussLaw (Fin m)) (gaussianReal 0 1) :=
-        measurePreserving_eval (fun _ : Fin m ↦ gaussianReal 0 1) j
+          (stdGauss (Fin m)) (gaussianReal 0 1) :=
+        measurePreserving_eval_stdGauss j
       have hSm : MeasurableSet {x : ℝ | a < |x|} :=
         measurableSet_lt measurable_const measurable_id.abs
       have hpre : {ζ : Fin m → ℝ | a < |ζ j|} = (fun ζ ↦ ζ j) ⁻¹' {x | a < |x|} := rfl
@@ -799,8 +750,8 @@ theorem profile_stdGauss {m : ℕ} (hm : 3 ≤ m) :
         _ ≤ ENNReal.ofReal (2 * ((√(2 * π))⁻¹ * a⁻¹ * Real.exp (-a ^ 2 / 2))) :=
             ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left hmills zero_le_two)
         _ = ENNReal.ofReal (1 / (m * √(π * Real.log m))) := by rw [hval]
-    calc GaussConc.stdGaussLaw (Fin m) (⋃ j ∈ (Finset.univ : Finset (Fin m)), _)
-        ≤ ∑ j : Fin m, GaussConc.stdGaussLaw (Fin m) {ζ | a < |ζ j|} :=
+    calc stdGauss (Fin m) (⋃ j ∈ (Finset.univ : Finset (Fin m)), _)
+        ≤ ∑ j : Fin m, stdGauss (Fin m) {ζ | a < |ζ j|} :=
           measure_biUnion_finset_le _ _
       _ ≤ ∑ _j : Fin m, ENNReal.ofReal (1 / (m * √(π * Real.log m))) :=
           Finset.sum_le_sum fun j _ ↦ hcoord j
@@ -809,10 +760,10 @@ theorem profile_stdGauss {m : ℕ} (hm : 3 ≤ m) :
             ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
           congr 1; field_simp
   -- Step 3: Bound `P(EB) ≤ 2 (K + 1) / √(log m)` via Chebyshev
-  have hPB : GaussConc.stdGaussLaw (Fin m) EB ≤
+  have hPB : stdGauss (Fin m) EB ≤
       ENNReal.ofReal (2 * ((K : ℝ) + 1) / √(Real.log m)) := by
     have hBi : ∀ i ∈ Finset.Icc 1 (K + 1),
-        GaussConc.stdGaussLaw (Fin m)
+        stdGauss (Fin m)
           {ζ | μT (uGrid i) + 1 < (1 / (m : ℝ)) * ∑ j : Fin m, fT (uGrid i) (ζ j)} ≤
           ENNReal.ofReal (2 / √(Real.log m)) := by
       intro i _
@@ -846,9 +797,9 @@ theorem profile_stdGauss {m : ℕ} (hm : 3 ≤ m) :
         _ = 2 / √(π * Real.log m) := hval
         _ ≤ 2 / √(Real.log m) :=
             div_le_div_of_nonneg_left zero_le_two (Real.sqrt_pos.mpr hlogm_pos) hpi_le
-    calc GaussConc.stdGaussLaw (Fin m) EB
+    calc stdGauss (Fin m) EB
         ≤ ∑ i ∈ Finset.Icc 1 (K + 1),
-            GaussConc.stdGaussLaw (Fin m)
+            stdGauss (Fin m)
               {ζ | μT (uGrid i) + 1 < (1 / (m : ℝ)) * ∑ j : Fin m, fT (uGrid i) (ζ j)} :=
           measure_biUnion_finset_le _ _
       _ ≤ ∑ _i ∈ Finset.Icc 1 (K + 1), ENNReal.ofReal (2 / √(Real.log m)) :=
@@ -858,9 +809,9 @@ theorem profile_stdGauss {m : ℕ} (hm : 3 ≤ m) :
             ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
           congr 1; push_cast; ring
   -- Step 4: Combine `EA` and `EB` into `89 * log(log m) / √(log m)`
-  calc GaussConc.stdGaussLaw (Fin m) _
-      ≤ GaussConc.stdGaussLaw (Fin m) (EA ∪ EB) := measure_mono hsub
-    _ ≤ GaussConc.stdGaussLaw (Fin m) EA + GaussConc.stdGaussLaw (Fin m) EB :=
+  calc stdGauss (Fin m) _
+      ≤ stdGauss (Fin m) (EA ∪ EB) := measure_mono hsub
+    _ ≤ stdGauss (Fin m) EA + stdGauss (Fin m) EB :=
         measure_union_le _ _
     _ ≤ ENNReal.ofReal (1 / √(π * Real.log m)) +
           ENNReal.ofReal (2 * ((K : ℝ) + 1) / √(Real.log m)) := add_le_add hPA hPB
@@ -1158,11 +1109,11 @@ theorem scoreBias_profile (s : Scales) {n p : ℕ} (hn : 0 < n) (β0 : Fin p →
       have hSmap_law :
           (Measure.pi fun _ : {j : Fin p // j ∉ S0} ↦
               gaussianReal 0 (s.τx ^ 2 * q).toNNReal).map Smap =
-            GaussConc.stdGaussLaw (Fin mN) := by
+            stdGauss (Fin mN) := by
         have hscale : (Measure.pi fun _ : {j : Fin p // j ∉ S0} ↦
               gaussianReal 0 (s.τx ^ 2 * q).toNNReal).map
               (fun L j ↦ c⁻¹ * L j) =
-            Measure.pi fun _ : {j : Fin p // j ∉ S0} ↦ gaussianReal 0 1 := by
+            stdGauss {j : Fin p // j ∉ S0} := by
           have h1 := MeasureTheory.Measure.pi_map_pi
             (μ := fun _ : {j : Fin p // j ∉ S0} ↦ gaussianReal 0 (s.τx ^ 2 * q).toNNReal)
             (f := fun _ (x : ℝ) ↦ c⁻¹ * x)
@@ -1183,7 +1134,7 @@ theorem scoreBias_profile (s : Scales) {n p : ℕ} (hn : 0 < n) (β0 : Fin p →
           simpa only [eJ.apply_symm_apply] using h.symm
         rw [hcomp, ← Measure.map_map (MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ) eJ).measurable
           (measurable_pi_iff.mpr fun j ↦ (measurable_pi_apply j).const_mul _), hscale]
-        exact (measurePreserving_piCongrLeft (fun _ : Fin mN ↦ gaussianReal 0 1) eJ).map_eq
+        exact (measurePreserving_piCongrLeft_stdGauss eJ).map_eq
       set Bad : Set (Fin mN → ℝ) :=
         {ζ | ∃ u : ℝ, 0 ≤ u ∧ u < 1 ∧
           3 * (1 - u) ^ (-(1 / 2 : ℝ)) <
@@ -1211,7 +1162,7 @@ theorem scoreBias_profile (s : Scales) {n p : ℕ} (hn : 0 < n) (β0 : Fin p →
             measure_mono hsub_bad
         _ ≤ ((designLawCols s n {j : Fin p // j ∉ S0}).map (Smap ∘ Lmap)) Bad :=
             Measure.le_map_apply (hSm.comp hLm).aemeasurable Bad
-        _ = GaussConc.stdGaussLaw (Fin mN) Bad := by
+        _ = stdGauss (Fin mN) Bad := by
             rw [← Measure.map_map hSm hLm, hlaw, hSmap_law]
         _ ≤ ENNReal.ofReal (89 * Real.log (Real.log mN) / √(Real.log mN)) :=
             profile_stdGauss hm

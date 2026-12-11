@@ -190,14 +190,12 @@ theorem addInner (hP : P.PhiHyp s κ B ε₀ r r₃ CF δ n) (hfin : P.phiFinite
     have ha : P.addA s κ B ε₀ r CF n A i ≤ P.phiG s κ B ε₀ r CF n := by linarith
     have := mul_le_mul_of_nonneg_left h2 hu0.le
     nlinarith
-  rw [show addLawC n (P.p n) A = Measure.pi fun _ : Fin n ↦
-    Measure.pi fun _ : {l : Fin (P.p n) // ¬ l ∉ A} ↦ ProbabilityTheory.gaussianReal 0 1 from rfl]
   have hL : ∫⁻ c, ENNReal.ofReal (Real.exp (∑ i, (u * q i) *
-      (∑ qq, W i qq * c qq.1 qq.2 + m i) ^ 2)) ∂(Measure.pi fun _ : Fin n ↦
-        Measure.pi fun _ : {l : Fin (P.p n) // ¬ l ∉ A} ↦ ProbabilityTheory.gaussianReal 0 1) =
+      (∑ qq, W i qq * c qq.1 qq.2 + m i) ^ 2))
+        ∂(stdGaussMat (Fin n) {l : Fin (P.p n) // ¬ l ∉ A}) =
       ∏ i, ENNReal.ofReal (addGauss (u * q i) (∑ qq, W i qq ^ 2) (m i)) :=
     addLintegral_orth _ addStd_cols W hWorth (fun i ↦ u * q i) m hc
-  rw [hL]
+  refine hL.trans_le ?_
   refine Finset.prod_le_prod' fun i _ ↦ ENNReal.ofReal_le_ofReal ?_
   obtain ⟨hq0, h2, h3⟩ := addInnerCoef hP hfin hA hF0' i
   obtain ⟨-, -, ha0, -, -, hsplit, hle, hg0, h2u⟩ := addCoef hP hfin hA hu0 hu1 i

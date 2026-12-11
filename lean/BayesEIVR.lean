@@ -1,6 +1,8 @@
 import BayesEIVR.Model
+import BayesEIVR.StdGauss
 import BayesEIVR.Criterion
 import BayesEIVR.Linalg
+import BayesEIVR.MatrixNorms
 import BayesEIVR.Det
 import BayesEIVR.OneDim
 import BayesEIVR.Gaussian

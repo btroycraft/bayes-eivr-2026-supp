@@ -108,7 +108,7 @@ theorem map_orthRows_noise {ι : Type*} [Fintype ι] [DecidableEq ι] (W : ι �
 Status: proved. -/
 theorem map_orthRows_pi {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
     (W : ι → κ → ℝ) (d : ι → ℝ) (hW : ∀ i i', ∑ k, W i k * W i' k = if i = i' then d i else 0) :
-    (Measure.pi fun _ : κ ↦ gaussianReal 0 1).map (fun x i ↦ ∑ k, W i k * x k) =
+    (stdGauss κ).map (fun x i ↦ ∑ k, W i k * x k) =
       Measure.pi fun i ↦ gaussianReal 0 (d i).toNNReal := by
   have hm : Measurable fun x : κ → ℝ ↦ fun i ↦ ∑ k, W i k * x k :=
     measurable_pi_iff.2 fun i ↦ Finset.measurable_sum _ fun k _ ↦
@@ -196,7 +196,7 @@ theorem IsCentGauss.ext {μ ν : Measure (ι → ℝ)} [IsProbabilityMeasure μ]
 
 Status: proved. -/
 theorem isCentGauss_map_mulVec (F : Matrix ι ι ℝ) :
-    IsCentGauss ((Measure.pi fun _ : ι ↦ gaussianReal 0 1).map (F *ᵥ ·)) (F * Fᵀ) := by
+    IsCentGauss ((stdGauss ι).map (F *ᵥ ·)) (F * Fᵀ) := by
   intro t
   have hF : Measurable (F *ᵥ · : (ι → ℝ) → ι → ℝ) := by
     refine measurable_pi_iff.2 fun i ↦ ?_

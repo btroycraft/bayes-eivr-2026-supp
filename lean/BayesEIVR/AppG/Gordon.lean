@@ -10,17 +10,16 @@ Reference: Vershynin (2012), *Introduction to the non-asymptotic analysis of ran
 Theorem 5.32; Gordon (1985), *Some inequalities for Gaussian processes and applications*, Israel J.
 Math. 50, 265–289. Cited in `main.tex` at Lemma `appG:lem:norms`.
 
-Let `A` be a `P × d` matrix with independent `N(0, 1)` entries, either under `stdGaussMatrix P d`
-on `Fin P → Fin d → ℝ` (definitionally `Matrix (Fin P) (Fin d) ℝ`, matching `noiseLaw`) or under
-the flat product `stdGauss (Fin P × Fin d) = Measure.pi fun _ : Fin P × Fin d ↦ gaussianReal 0 1`.
-With `singMax A = sup_{‖u‖ = 1} ‖A u‖ = opNormRect A` and
-`singMin A = inf_{‖u‖ = 1} ‖A u‖ = √(lamMin (Aᵀ * A))`:
+Let `A` be a `P × d` matrix with independent `N(0, 1)` entries, either under
+`stdGaussMat (Fin P) (Fin d)` on `Matrix (Fin P) (Fin d) ℝ` or under the flat product
+`stdGauss (Fin P × Fin d)`. With `opNormRect A = sup_{‖u‖ = 1} ‖A u‖` and
+`sMinRect A = inf_{‖u‖ = 1} ‖A u‖ = √(lamMin (Aᵀ * A))`:
 
-- `gordon_expected_singMax`: `E[singMax A] ≤ √P + √d` for all `P, d : ℕ` (via the sharpened
-  bound `gordon_expected_singMax_le_gaussNormMean`: `E[singMax A] ≤ a_P + a_d`).
-- `gordon_expected_singMin`: `√P - √d ≤ E[singMin A]` for all `P, d : ℕ` with `0 < d` (via
-  `gordon_expected_singMin_ge_gaussNormMean`: `a_P - a_d ≤ E[singMin A]`, and monotonicity of
-  `k ↦ √k - a_k` from `GordonAux3`). Note: `0 < d` is required for the `singMin` bound because for
+- `gordon_expected_singMax`: `E[opNormRect A] ≤ √P + √d` for all `P, d : ℕ` (via the sharpened
+  bound `gordon_expected_singMax_le_gaussNormMean`: `E[opNormRect A] ≤ a_P + a_d`).
+- `gordon_expected_singMin`: `√P - √d ≤ E[sMinRect A]` for all `P, d : ℕ` with `0 < d` (via
+  `gordon_expected_singMin_ge_gaussNormMean`: `a_P - a_d ≤ E[sMinRect A]`, and monotonicity of
+  `k ↦ √k - a_k` from `GordonAux3`). Note: `0 < d` is required for the `sMinRect` bound because for
   `d = 0` the unit sphere in `ℝ⁰` is empty and Lean's real `iInf` over an empty index is `0`,
   whereas `√P - √0 = √P > 0` for `P ≥ 1`.
 - Corollaries `gordon_expected_singMax_prod`, `gordon_expected_singMin_prod`,
@@ -34,8 +33,8 @@ Supporting results proved in helper modules:
   `sudakov_fernique_of_expect_sq`.
 - `GordonAux3`: `gaussNormMean_le_sqrt`, `gaussNormMean_eq_gamma`, `gaussNormMean_mul_succ`,
   `gaussNormMean_sq_le_rat`, `sqrt_sub_gaussNormMean_succ_le`, `gaussNormMean_sub_ge`.
-- `GordonAux4`: `singMax_eq_opNormRect`, `singMax_eq_sqrt_lamMax`, `singMin_eq_sqrt_lamMin`,
-  increment comparisons, and `ε`-net reductions.
+- `GordonAux4`: continuity and integrability of `opNormRect` and `sMinRect`, increment comparisons,
+  and `ε`-net reductions.
 -/
 
 open MeasureTheory ProbabilityTheory Real Set Matrix
@@ -46,18 +45,18 @@ section Helpers
 
 private lemma integral_netMax_X {P d : ℕ} (U : Finset (Fin d → ℝ)) (V : Finset (Fin P → ℝ))
     [Nonempty ↥U] [Nonempty ↥V] :
-    ∫ A, finMax (fun p : ↥U × ↥V ↦ p.2.1 ⬝ᵥ (Matrix.of A *ᵥ p.1.1)) ∂stdGaussMatrix P d =
+    ∫ A, finMax (fun p : ↥U × ↥V ↦ p.2.1 ⬝ᵥ (A *ᵥ p.1.1)) ∂stdGaussMat (Fin P) (Fin d) =
       ∫ ξ, finMax (matX U V *ᵥ ξ) ∂stdGauss (Fin P × Fin d) := by
-  have hmp := measurePreserving_curry_matrix P d
+  have hmp := measurePreserving_matCurry (Fin P) (Fin d)
   rw [← hmp.map_eq, integral_map_equiv]
   refine integral_congr_ae (ae_of_all _ fun ξ ↦ ?_)
   exact congrArg finMax (funext fun p ↦ (matX_mulVec_apply U V ξ p).symm)
 
 private lemma integral_netMinMax_X {P d : ℕ} (U : Finset (Fin d → ℝ)) (V : Finset (Fin P → ℝ))
     [Nonempty ↥U] [Nonempty ↥V] :
-    ∫ A, finMinMax (fun p : ↥U × ↥V ↦ p.2.1 ⬝ᵥ (Matrix.of A *ᵥ p.1.1)) ∂stdGaussMatrix P d =
+    ∫ A, finMinMax (fun p : ↥U × ↥V ↦ p.2.1 ⬝ᵥ (A *ᵥ p.1.1)) ∂stdGaussMat (Fin P) (Fin d) =
       ∫ ξ, finMinMax (matX U V *ᵥ ξ) ∂stdGauss (Fin P × Fin d) := by
-  have hmp := measurePreserving_curry_matrix P d
+  have hmp := measurePreserving_matCurry (Fin P) (Fin d)
   rw [← hmp.map_eq, integral_map_equiv]
   refine integral_congr_ae (ae_of_all _ fun ξ ↦ ?_)
   exact congrArg finMinMax (funext fun p ↦ (matX_mulVec_apply U V ξ p).symm)
@@ -152,34 +151,34 @@ Reference: Vershynin (2012), Theorem 5.32; Gordon (1985).
 
 Status: proved. -/
 theorem gordon_expected_singMax_le_gaussNormMean (P d : ℕ) :
-    ∫ A, singMax (Matrix.of A) ∂stdGaussMatrix P d ≤ gaussNormMean P + gaussNormMean d := by
+    ∫ A, opNormRect A ∂stdGaussMat (Fin P) (Fin d) ≤ gaussNormMean P + gaussNormMean d := by
   rcases Nat.eq_zero_or_pos P with rfl | hP
-  · simp only [singMax_zero_left, integral_zero]
+  · simp only [opNormRect_of_isEmpty_left, integral_zero]
     exact add_nonneg (gaussNormMean_nonneg 0) (gaussNormMean_nonneg d)
   rcases Nat.eq_zero_or_pos d with rfl | hd
-  · simp only [singMax_zero_right, integral_zero]
+  · simp only [opNormRect_of_isEmpty_right, integral_zero]
     exact add_nonneg (gaussNormMean_nonneg P) (gaussNormMean_nonneg 0)
   have : Nonempty (Fin P) := ⟨⟨0, hP⟩⟩
   have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
-  set Emax := ∫ A, singMax (Matrix.of A) ∂stdGaussMatrix P d
-  have hEmax0 : 0 ≤ Emax := integral_nonneg fun A ↦ singMax_nonneg (Matrix.of A)
+  set Emax := ∫ A, opNormRect A ∂stdGaussMat (Fin P) (Fin d)
+  have hEmax0 : 0 ≤ Emax := integral_nonneg fun A ↦ opNormRect_nonneg A
   have hstep : ∀ ε : ℝ, 0 < ε → (1 - 2 * ε) * Emax ≤ gaussNormMean P + gaussNormMean d := by
     intro ε hε
     obtain ⟨U, hU, -⟩ := exists_net (ι := Fin d) hε
     obtain ⟨V, hV, -⟩ := exists_net (ι := Fin P) hε
     have : Nonempty ↥U := hU.nonempty.coe_sort
     have : Nonempty ↥V := hV.nonempty.coe_sort
-    have hintR : Integrable (fun A : Fin P → Fin d → ℝ ↦
-        finMax (fun p : ↥U × ↥V ↦ p.2.1 ⬝ᵥ (Matrix.of A *ᵥ p.1.1))) (stdGaussMatrix P d) := by
-      have hmp := measurePreserving_curry_matrix P d
+    have hintR : Integrable (fun A : Matrix (Fin P) (Fin d) ℝ ↦
+        finMax (fun p : ↥U × ↥V ↦ p.2.1 ⬝ᵥ (A *ᵥ p.1.1))) (stdGaussMat (Fin P) (Fin d)) := by
+      have hmp := measurePreserving_matCurry (Fin P) (Fin d)
       rw [← hmp.map_eq, integrable_map_equiv]
       exact (integrable_finMax_mulVec (matX U V)).congr
         (ae_of_all _ fun ξ ↦ congrArg finMax (funext fun p ↦ matX_mulVec_apply U V ξ p))
     have h1 : (1 - 2 * ε) * Emax ≤
-        ∫ A, finMax (fun p : ↥U × ↥V ↦ p.2.1 ⬝ᵥ (Matrix.of A *ᵥ p.1.1)) ∂stdGaussMatrix P d := by
+        ∫ A, finMax (fun p : ↥U × ↥V ↦ p.2.1 ⬝ᵥ (A *ᵥ p.1.1)) ∂stdGaussMat (Fin P) (Fin d) := by
       rw [← integral_const_mul]
       exact integral_mono ((integrable_singMax P d).const_mul _) hintR
-        fun A ↦ one_sub_two_mul_singMax_le_net hP hd hε hU hV (Matrix.of A)
+        fun A ↦ one_sub_two_mul_singMax_le_net hP hd hε hU hV A
     have h2 : ∫ ξ, finMax (matX U V *ᵥ ξ) ∂stdGauss (Fin P × Fin d) ≤
         ∫ η, finMax (matY U V *ᵥ η) ∂stdGauss (Fin d ⊕ Fin P) :=
       sudakov_fernique (matX U V) (matY U V) (sqNorm_matX_sub_le_matY_sub U V hU.1 hV.1)
@@ -201,7 +200,7 @@ for a `P × d` matrix `A` with independent `N(0, 1)` entries, `E[‖A‖_op] ≤
 
 Status: proved. -/
 theorem gordon_expected_singMax (P d : ℕ) :
-    ∫ A, singMax (Matrix.of A) ∂stdGaussMatrix P d ≤ √(P : ℝ) + √(d : ℝ) :=
+    ∫ A, opNormRect A ∂stdGaussMat (Fin P) (Fin d) ≤ √(P : ℝ) + √(d : ℝ) :=
   (gordon_expected_singMax_le_gaussNormMean P d).trans
     (add_le_add (gaussNormMean_le_sqrt P) (gaussNormMean_le_sqrt d))
 
@@ -213,12 +212,12 @@ Reference: Vershynin (2012), Theorem 5.32; Gordon (1985).
 Status: proved. -/
 theorem gordon_expected_singMin_ge_gaussNormMean (P d : ℕ) (hP : 0 < P) (hd : 0 < d) :
     gaussNormMean P - gaussNormMean d ≤
-      ∫ A, singMin (Matrix.of A) ∂stdGaussMatrix P d := by
+      ∫ A, sMinRect A ∂stdGaussMat (Fin P) (Fin d) := by
   have : Nonempty (Fin P) := ⟨⟨0, hP⟩⟩
   have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
-  set Emax := ∫ A, singMax (Matrix.of A) ∂stdGaussMatrix P d
-  set Emin := ∫ A, singMin (Matrix.of A) ∂stdGaussMatrix P d
-  have hEmax0 : 0 ≤ Emax := integral_nonneg fun A ↦ singMax_nonneg (Matrix.of A)
+  set Emax := ∫ A, opNormRect A ∂stdGaussMat (Fin P) (Fin d)
+  set Emin := ∫ A, sMinRect A ∂stdGaussMat (Fin P) (Fin d)
+  have hEmax0 : 0 ≤ Emax := integral_nonneg fun A ↦ opNormRect_nonneg A
   have haP0 : 0 ≤ gaussNormMean P := gaussNormMean_nonneg P
   have hstep : ∀ ε : ℝ, 0 < ε →
       gaussNormMean P - gaussNormMean d ≤ Emin + ε * (gaussNormMean P + Emax) := by
@@ -227,34 +226,34 @@ theorem gordon_expected_singMin_ge_gaussNormMean (P d : ℕ) (hP : 0 < P) (hd : 
     obtain ⟨V, hV, -⟩ := exists_net (ι := Fin P) hε
     have : Nonempty ↥U := hU.nonempty.coe_sort
     have : Nonempty ↥V := hV.nonempty.coe_sort
-    have hintL : Integrable (fun A : Fin P → Fin d → ℝ ↦
-        finMinMax (fun p : ↥U × ↥V ↦ p.2.1 ⬝ᵥ (Matrix.of A *ᵥ p.1.1))) (stdGaussMatrix P d) := by
-      have hmp := measurePreserving_curry_matrix P d
+    have hintL : Integrable (fun A : Matrix (Fin P) (Fin d) ℝ ↦
+        finMinMax (fun p : ↥U × ↥V ↦ p.2.1 ⬝ᵥ (A *ᵥ p.1.1))) (stdGaussMat (Fin P) (Fin d)) := by
+      have hmp := measurePreserving_matCurry (Fin P) (Fin d)
       rw [← hmp.map_eq, integrable_map_equiv]
       have heq : (fun ξ : Fin P × Fin d → ℝ ↦
-          ((fun A : Fin P → Fin d → ℝ ↦
-            finMinMax (fun p : ↥U × ↥V ↦ p.2.1 ⬝ᵥ (Matrix.of A *ᵥ p.1.1))) ∘
-            curryMeasurableEquiv (Fin P) (Fin d)) ξ) =
+          ((fun A : Matrix (Fin P) (Fin d) ℝ ↦
+            finMinMax (fun p : ↥U × ↥V ↦ p.2.1 ⬝ᵥ (A *ᵥ p.1.1))) ∘
+            (matUncurryEquiv (Fin P) (Fin d)).symm) ξ) =
           fun ξ ↦ finMinMax (matX U V *ᵥ ξ) := by
         ext ξ
         dsimp only [Function.comp_apply]
         have harg : (fun p : ↥U × ↥V ↦
-            p.2.1 ⬝ᵥ (Matrix.of (curryMeasurableEquiv (Fin P) (Fin d) ξ) *ᵥ p.1.1)) =
+            p.2.1 ⬝ᵥ ((matUncurryEquiv (Fin P) (Fin d)).symm ξ *ᵥ p.1.1)) =
             matX U V *ᵥ ξ := funext fun p ↦ (matX_mulVec_apply U V ξ p).symm
         rw [harg]
-      change Integrable (fun ξ ↦ ((fun A : Fin P → Fin d → ℝ ↦
-          finMinMax (fun p : ↥U × ↥V ↦ p.2.1 ⬝ᵥ (Matrix.of A *ᵥ p.1.1))) ∘
-          curryMeasurableEquiv (Fin P) (Fin d)) ξ) _
+      change Integrable (fun ξ ↦ ((fun A : Matrix (Fin P) (Fin d) ℝ ↦
+          finMinMax (fun p : ↥U × ↥V ↦ p.2.1 ⬝ᵥ (A *ᵥ p.1.1))) ∘
+          (matUncurryEquiv (Fin P) (Fin d)).symm) ξ) _
       rw [heq]
       exact integrable_finMinMax_mulVec (matX U V)
-    have hsubL : Integrable (fun A : Fin P → Fin d → ℝ ↦
-        finMinMax (fun p : ↥U × ↥V ↦ p.2.1 ⬝ᵥ (Matrix.of A *ᵥ p.1.1)) -
-          ε * singMax (Matrix.of A)) (stdGaussMatrix P d) :=
+    have hsubL : Integrable (fun A : Matrix (Fin P) (Fin d) ℝ ↦
+        finMinMax (fun p : ↥U × ↥V ↦ p.2.1 ⬝ᵥ (A *ᵥ p.1.1)) -
+          ε * opNormRect A) (stdGaussMat (Fin P) (Fin d)) :=
       (hintL.sub ((integrable_singMax P d).const_mul ε)).congr (ae_of_all _ fun _ ↦ rfl)
-    have h1 : ∫ A, finMinMax (fun p : ↥U × ↥V ↦ p.2.1 ⬝ᵥ (Matrix.of A *ᵥ p.1.1))
-        ∂stdGaussMatrix P d - ε * Emax ≤ Emin := by
+    have h1 : ∫ A, finMinMax (fun p : ↥U × ↥V ↦ p.2.1 ⬝ᵥ (A *ᵥ p.1.1))
+        ∂stdGaussMat (Fin P) (Fin d) - ε * Emax ≤ Emin := by
       have hm := integral_mono hsubL (integrable_singMin P d)
-        fun A ↦ net_sub_eps_mul_singMax_le_singMin hd hε hU hV (Matrix.of A)
+        fun A ↦ net_sub_eps_mul_singMax_le_singMin hd hε hU hV A
       rwa [integral_sub hintL ((integrable_singMax P d).const_mul ε), integral_const_mul] at hm
     have h2 : ∫ η, finMinMax (matY U V *ᵥ η) ∂stdGauss (Fin d ⊕ Fin P) ≤
         ∫ ξ, finMinMax (matX U V *ᵥ ξ) ∂stdGauss (Fin P × Fin d) :=
@@ -282,10 +281,10 @@ for `P ≥ d ≥ 1`, this combines `gordon_expected_singMin_ge_gaussNormMean` wi
 
 Status: proved. -/
 theorem gordon_expected_singMin (P d : ℕ) (hd : 0 < d) :
-    √(P : ℝ) - √(d : ℝ) ≤ ∫ A, singMin (Matrix.of A) ∂stdGaussMatrix P d := by
+    √(P : ℝ) - √(d : ℝ) ≤ ∫ A, sMinRect A ∂stdGaussMat (Fin P) (Fin d) := by
   rcases lt_or_ge P d with hlt | hge
-  · have hnonneg : 0 ≤ ∫ A, singMin (Matrix.of A) ∂stdGaussMatrix P d :=
-      integral_nonneg fun A ↦ singMin_nonneg (Matrix.of A)
+  · have hnonneg : 0 ≤ ∫ A, sMinRect A ∂stdGaussMat (Fin P) (Fin d) :=
+      integral_nonneg fun A ↦ sMinRect_nonneg A
     have hle : √(P : ℝ) ≤ √(d : ℝ) := Real.sqrt_le_sqrt (Nat.cast_le.2 hlt.le)
     linarith
   · have hP : 0 < P := lt_of_lt_of_le hd hge
@@ -293,29 +292,28 @@ theorem gordon_expected_singMin (P d : ℕ) (hd : 0 < d) :
 
 /-! ### Corollaries: flat product law over `Fin P × Fin d`, `opNormRect`, and `lamMin` -/
 
-/-- Gordon's upper bound under the flat product law `Measure.pi fun _ : Fin P × Fin d ↦ N(0, 1)`.
+/-- Gordon's upper bound under the flat product law `stdGauss (Fin P × Fin d)`.
 
 Reference: Vershynin (2012), Theorem 5.32.
 
 Status: proved. -/
 theorem gordon_expected_singMax_prod (P d : ℕ) :
-    ∫ A, singMax (Matrix.of (Function.curry A))
-        ∂(Measure.pi fun _ : Fin P × Fin d ↦ gaussianReal 0 1) ≤ √(P : ℝ) + √(d : ℝ) := by
-  have hmp := measurePreserving_curry_matrix P d
+    ∫ A, opNormRect (Matrix.of (Function.curry A)) ∂stdGauss (Fin P × Fin d) ≤
+      √(P : ℝ) + √(d : ℝ) := by
+  have hmp := measurePreserving_matCurry (Fin P) (Fin d)
   have h := gordon_expected_singMax P d
   rw [← hmp.map_eq, integral_map_equiv] at h
   exact h
 
-/-- Gordon's lower bound under the flat product law `Measure.pi fun _ : Fin P × Fin d ↦ N(0, 1)`.
+/-- Gordon's lower bound under the flat product law `stdGauss (Fin P × Fin d)`.
 
 Reference: Vershynin (2012), Theorem 5.32.
 
 Status: proved. -/
 theorem gordon_expected_singMin_prod (P d : ℕ) (hd : 0 < d) :
     √(P : ℝ) - √(d : ℝ) ≤
-      ∫ A, singMin (Matrix.of (Function.curry A))
-        ∂(Measure.pi fun _ : Fin P × Fin d ↦ gaussianReal 0 1) := by
-  have hmp := measurePreserving_curry_matrix P d
+      ∫ A, sMinRect (Matrix.of (Function.curry A)) ∂stdGauss (Fin P × Fin d) := by
+  have hmp := measurePreserving_matCurry (Fin P) (Fin d)
   have h := gordon_expected_singMin P d hd
   rw [← hmp.map_eq, integral_map_equiv] at h
   exact h
@@ -326,9 +324,8 @@ Reference: Vershynin (2012), Theorem 5.32.
 
 Status: proved. -/
 theorem gordon_expected_opNormRect (P d : ℕ) :
-    ∫ A, opNormRect (Matrix.of A) ∂stdGaussMatrix P d ≤ √(P : ℝ) + √(d : ℝ) := by
-  simp_rw [← singMax_eq_opNormRect]
-  exact gordon_expected_singMax P d
+    ∫ A, opNormRect A ∂stdGaussMat (Fin P) (Fin d) ≤ √(P : ℝ) + √(d : ℝ) :=
+  gordon_expected_singMax P d
 
 /-- Gordon's lower bound stated in terms of `√(lamMin (Aᵀ * A))` (Lemma `appG:lem:norms`).
 
@@ -337,8 +334,8 @@ Reference: Vershynin (2012), Theorem 5.32.
 Status: proved. -/
 theorem gordon_expected_sqrt_lamMin (P d : ℕ) (hd : 0 < d) :
     √(P : ℝ) - √(d : ℝ) ≤
-      ∫ A, √(lamMin ((Matrix.of A)ᵀ * Matrix.of A)) ∂stdGaussMatrix P d := by
-  simp_rw [← singMin_eq_sqrt_lamMin hd]
+      ∫ A, √(lamMin (Aᵀ * A)) ∂stdGaussMat (Fin P) (Fin d) := by
+  simp_rw [← sMinRect_eq_sqrt_lamMin]
   exact gordon_expected_singMin P d hd
 
 end BayesEIVR.Gordon

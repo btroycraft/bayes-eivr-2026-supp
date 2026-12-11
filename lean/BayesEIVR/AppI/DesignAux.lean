@@ -46,7 +46,7 @@ open Complex
 coefficient rows `Wᵢ` have law `⊗ᵢ N(0, ‖Wᵢ‖²)`. -/
 lemma stdGauss_map_orthRows {ι κ : Type*} [Fintype ι] [Fintype κ]
     (W : ι → κ → ℝ) (hW : ∀ i i', i ≠ i' → ∑ k, W i k * W i' k = 0) :
-    (GaussConc.stdGaussLaw κ).map (fun x i ↦ ∑ k, W i k * x k) =
+    (stdGauss κ).map (fun x i ↦ ∑ k, W i k * x k) =
       Measure.pi fun i ↦ gaussianReal 0 (∑ k, W i k ^ 2).toNNReal := by
   classical
   have hm : Measurable fun x : κ → ℝ ↦ fun i ↦ ∑ k, W i k * x k :=
@@ -88,16 +88,16 @@ lemma stdGauss_map_orthRows {ι κ : Type*} [Fintype ι] [Fintype κ]
 
 /-- A linear form `∑ₖ cₖ xₖ` of `x ∼ N_κ(0, I)` has law `N(0, ∑ₖ cₖ²)`. -/
 lemma stdGauss_map_lin {κ : Type*} [Fintype κ] (c : κ → ℝ) :
-    (GaussConc.stdGaussLaw κ).map (fun x ↦ ∑ k, c k * x k) =
+    (stdGauss κ).map (fun x ↦ ∑ k, c k * x k) =
       gaussianReal 0 (∑ k, c k ^ 2).toNNReal := by
   have hm : Measurable fun x : κ → ℝ ↦ ∑ k, c k * x k :=
     Finset.measurable_sum Finset.univ fun k _ ↦ (measurable_pi_apply k).const_mul _
   set v : ℝ≥0 := (∑ k, c k ^ 2).toNNReal
   have : IsProbabilityMeasure (gaussianReal 0 v) := inferInstance
   have : IsFiniteMeasure (gaussianReal 0 v) := inferInstance
-  have : IsProbabilityMeasure ((GaussConc.stdGaussLaw κ).map (fun x ↦ ∑ k, c k * x k)) :=
+  have : IsProbabilityMeasure ((stdGauss κ).map (fun x ↦ ∑ k, c k * x k)) :=
     ⟨by rw [Measure.map_apply hm MeasurableSet.univ, preimage_univ, measure_univ]⟩
-  have : IsFiniteMeasure ((GaussConc.stdGaussLaw κ).map (fun x ↦ ∑ k, c k * x k)) := inferInstance
+  have : IsFiniteMeasure ((stdGauss κ).map (fun x ↦ ∑ k, c k * x k)) := inferInstance
   apply Measure.ext_of_charFun
   funext t
   rw [charFun_apply_real, charFun_gaussianReal, integral_map hm.aemeasurable (by fun_prop)]
@@ -115,7 +115,7 @@ lemma stdGauss_map_lin {κ : Type*} [Fintype κ] (c : κ → ℝ) :
 /-- Tail bound for a linear form of `x ∼ N_κ(0, I)`: for `u > 0`,
 `P{|∑ₖ cₖ xₖ| > √(2 (∑ₖ cₖ²) u)} ≤ e^{-u}`. -/
 lemma stdGauss_lin_tail {κ : Type*} [Fintype κ] (c : κ → ℝ) {u : ℝ} (hu : 0 < u) :
-    GaussConc.stdGaussLaw κ {x | √(2 * (∑ k, c k ^ 2) * u) < |∑ k, c k * x k|} ≤
+    stdGauss κ {x | √(2 * (∑ k, c k ^ 2) * u) < |∑ k, c k * x k|} ≤
       ENNReal.ofReal (Real.exp (-u)) := by
   have hm : Measurable fun x : κ → ℝ ↦ ∑ k, c k * x k :=
     Finset.measurable_sum Finset.univ fun k _ ↦ (measurable_pi_apply k).const_mul _
@@ -133,8 +133,8 @@ lemma stdGauss_lin_tail {κ : Type*} [Fintype κ] (c : κ → ℝ) {u : ℝ} (hu
         (fun x ↦ ∑ k, c k * x k) ⁻¹' {ζ | √(2 * w * u) < |ζ|} := by
       ext x; simp [hw]
     rw [hpre]
-    calc GaussConc.stdGaussLaw κ ((fun x ↦ ∑ k, c k * x k) ⁻¹' {ζ | √(2 * w * u) < |ζ|})
-        ≤ ((GaussConc.stdGaussLaw κ).map (fun x ↦ ∑ k, c k * x k)) {ζ | √(2 * w * u) < |ζ|} :=
+    calc stdGauss κ ((fun x ↦ ∑ k, c k * x k) ⁻¹' {ζ | √(2 * w * u) < |ζ|})
+        ≤ ((stdGauss κ).map (fun x ↦ ∑ k, c k * x k)) {ζ | √(2 * w * u) < |ζ|} :=
           Measure.le_map_apply hm.aemeasurable _
       _ = gaussianReal 0 w {ζ | √(2 * w * u) < |ζ|} := by rw [stdGauss_map_lin]
       _ = ENNReal.ofReal (gaussianReal 0 w {ζ | √(2 * w * u) < |ζ|}).toReal :=
@@ -142,13 +142,13 @@ lemma stdGauss_lin_tail {κ : Type*} [Fintype κ] (c : κ → ℝ) {u : ℝ} (hu
       _ ≤ ENNReal.ofReal (Real.exp (-u)) :=
           ENNReal.ofReal_le_ofReal (gaussianReal_abs_tail hw0 hu)
 
-/-- Tail bound for a bilinear/linear form `∑ᵢ ∑ⱼ a_{ij} V_{ij}` of `V ∼ gaussMatLaw α β`. -/
+/-- Tail bound for a bilinear/linear form `∑ᵢ ∑ⱼ a_{ij} V_{ij}` of `V ∼ stdGaussMat α β`. -/
 lemma gaussMat_lin_tail {α β : Type*} [Fintype α] [Fintype β] (a : α → β → ℝ)
     {u : ℝ} (hu : 0 < u) :
-    GaussConc.gaussMatLaw α β
+    stdGaussMat α β
       {V | √(2 * (∑ i, ∑ j, a i j ^ 2) * u) < |∑ i, ∑ j, a i j * V i j|} ≤
         ENNReal.ofReal (Real.exp (-u)) := by
-  have hmp := GaussConc.measurePreserving_matUncurry α β
+  have hmp := measurePreserving_matUncurry α β
   set S : Set (α × β → ℝ) :=
     {z | √(2 * (∑ q : α × β, a q.1 q.2 ^ 2) * u) < |∑ q : α × β, a q.1 q.2 * z q|}
   have hSm : MeasurableSet S := by
@@ -157,7 +157,7 @@ lemma gaussMat_lin_tail {α β : Type*} [Fintype α] [Fintype β] (a : α → β
     exact measurableSet_lt measurable_const hsum.abs
   have hpre : {V : Matrix α β ℝ |
       √(2 * (∑ i, ∑ j, a i j ^ 2) * u) < |∑ i, ∑ j, a i j * V i j|} =
-      GaussConc.matUncurryEquiv α β ⁻¹' S := by
+      matUncurryEquiv α β ⁻¹' S := by
     ext V
     simp only [mem_ofPred_eq, mem_preimage, S, Fintype.sum_prod_type]
     rfl
@@ -418,12 +418,12 @@ end OpNormHelpers
 section ClauseProbs
 
 /-- Pulling back any set (not necessarily measurable) along `V ↦ (τ_x σ) • V` gives an equality
-between `designLawCols s n ι` and `gaussMatLaw (Fin n) ι`, since nonzero scaling is a
+between `designLawCols s n ι` and `stdGaussMat (Fin n) ι`, since nonzero scaling is a
 `MeasurableEquiv`. -/
 lemma designLawCols_apply_eq_scale (s : Scales) (n : ℕ) (ι : Type*) [Fintype ι]
     (E : Set (Matrix (Fin n) ι ℝ)) :
     designLawCols s n ι E =
-      GaussConc.gaussMatLaw (Fin n) ι
+      stdGaussMat (Fin n) ι
         ((fun V : Matrix (Fin n) ι ℝ ↦ (s.τx * s.σ) • V) ⁻¹' E) := by
   have hc : s.τx * s.σ ≠ 0 := (mul_pos s.τx_pos s.σ_pos).ne'
   let e : Matrix (Fin n) ι ℝ ≃ᵐ Matrix (Fin n) ι ℝ :=
@@ -486,7 +486,7 @@ lemma prob_clause_ii (hG : GordonBounds) (s : Scales) {n p : ℕ} (hn : 0 < n) (
   have hmp_comp : MeasurePreserving
       (fun V : Matrix (Fin n) (Fin p) ℝ ↦ (matReindexMeasEquiv (Equiv.refl (Fin n)) e2)
         (colSubmatrix V S0))
-      (GaussConc.gaussMatLaw (Fin n) (Fin p)) (GaussConc.gaussMatLaw (Fin n) (Fin k)) :=
+      (stdGaussMat (Fin n) (Fin p)) (stdGaussMat (Fin n) (Fin k)) :=
     hmp3.comp hmp2
   set E : Set (Matrix (Fin n) (Fin p) ℝ) :=
     {X | 4 * s.τx ^ 2 * (√(y₀ / n) + y₀ / n) <
@@ -540,13 +540,13 @@ lemma prob_clause_ii (hG : GordonBounds) (s : Scales) {n p : ℕ} (hn : 0 < n) (
       exact abs_quad_unit_le_opNormSym _ hw
     exact hlt.trans_le hop_eq
   calc designLaw s n p E
-      = GaussConc.gaussMatLaw (Fin n) (Fin p)
+      = stdGaussMat (Fin n) (Fin p)
           ((fun V : Matrix (Fin n) (Fin p) ℝ ↦ (s.τx * s.σ) • V) ⁻¹' E) :=
         designLawCols_apply_eq_scale s n (Fin p) E
-    _ ≤ GaussConc.gaussMatLaw (Fin n) (Fin p)
+    _ ≤ stdGaussMat (Fin n) (Fin p)
           ((fun V ↦ (matReindexMeasEquiv (Equiv.refl (Fin n)) e2) (colSubmatrix V S0)) ⁻¹' F) :=
         measure_mono hsub
-    _ ≤ GaussConc.gaussMatLaw (Fin n) (Fin k) F := by
+    _ ≤ stdGaussMat (Fin n) (Fin k) F := by
         rw [← hmp_comp.map_eq]
         exact Measure.le_map_apply hmp_comp.measurable.aemeasurable F
     _ ≤ ENNReal.ofReal (Real.exp (-x)) :=
@@ -683,10 +683,10 @@ lemma prob_clause_iii_meas (s : Scales) {n p : ℕ} (hn : 0 < n) (β0 : Fin p �
         rw [← Real.sqrt_sq_eq_abs]
         exact Real.sqrt_lt_sqrt (by positivity) hlt2
       calc designLawCols s n {j : Fin p // j ∉ S0} _
-          = GaussConc.gaussMatLaw (Fin n) {j : Fin p // j ∉ S0}
+          = stdGaussMat (Fin n) {j : Fin p // j ∉ S0}
               ((fun V ↦ (s.τx * s.σ) • V) ⁻¹' _) :=
             designLawCols_apply_eq_scale s n {j : Fin p // j ∉ S0} _
-        _ ≤ GaussConc.gaussMatLaw (Fin n) {j : Fin p // j ∉ S0}
+        _ ≤ stdGaussMat (Fin n) {j : Fin p // j ∉ S0}
               {V | √(2 * (∑ i, ∑ l, a i l ^ 2) * u) < |∑ i, ∑ l, a i l * V i l|} :=
             measure_mono hsub
         _ ≤ ENNReal.ofReal (Real.exp (-u)) := gaussMat_lin_tail a hu_pos
@@ -1073,10 +1073,10 @@ lemma prob_clause_iv (s : Scales) {n p sbar : ℕ} (hn : 0 < n) (β0 : Fin p →
           exact Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_right
             (mul_le_mul_of_nonneg_left hasq zero_le_two) hyk_pos.le)
         calc designLawCols s n {j : Fin p // j ∉ S0} _
-            = GaussConc.gaussMatLaw (Fin n) {j : Fin p // j ∉ S0}
+            = stdGaussMat (Fin n) {j : Fin p // j ∉ S0}
                 ((fun V ↦ (s.τx * s.σ) • V) ⁻¹' _) :=
               designLawCols_apply_eq_scale s n {j : Fin p // j ∉ S0} _
-          _ ≤ GaussConc.gaussMatLaw (Fin n) {j : Fin p // j ∉ S0}
+          _ ≤ stdGaussMat (Fin n) {j : Fin p // j ∉ S0}
                 {V | √(2 * (∑ i, ∑ l, a i l ^ 2) * yk k) < |∑ i, ∑ l, a i l * V i l|} :=
               measure_mono hsubV
           _ ≤ ENNReal.ofReal (Real.exp (-yk k)) := gaussMat_lin_tail a hyk_pos
@@ -1248,11 +1248,11 @@ lemma householderUnit_props {ι : Type*} [Fintype ι] [DecidableEq ι] (j₀ : �
       rw [← hHe, mulVec_mulVec, hsqH, one_mulVec]
     exact ⟨hT, hsqH, hHe, hHu⟩
 
-/-- Right-multiplying an i.i.d. `N(0, 1)` matrix by an orthogonal matrix preserves `gaussMatLaw`. -/
+/-- Right-multiplying an i.i.d. `N(0, 1)` matrix by an orthogonal matrix preserves `stdGaussMat`. -/
 lemma measurePreserving_mul_orth {n : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
     {H : Matrix ι ι ℝ} (hT : Hᵀ = H) (hH : H * H = 1) :
     MeasurePreserving (fun V : Matrix (Fin n) ι ℝ ↦ V * H)
-      (GaussConc.gaussMatLaw (Fin n) ι) (GaussConc.gaussMatLaw (Fin n) ι) := by
+      (stdGaussMat (Fin n) ι) (stdGaussMat (Fin n) ι) := by
   have hm : Measurable fun V : Matrix (Fin n) ι ℝ ↦ V * H :=
     Matrix.measurable_iff.mpr fun i j ↦ by
       have hsum : Measurable fun V : Matrix (Fin n) ι ℝ ↦ ∑ k : ι, V i k * H k j :=
@@ -1260,8 +1260,8 @@ lemma measurePreserving_mul_orth {n : ℕ} {ι : Type*} [Fintype ι] [DecidableE
           (Matrix.measurable_apply (i := i) (j := k)).mul_const _
       exact hsum
   refine ⟨hm, ?_⟩
-  let e := GaussConc.matUncurryEquiv (Fin n) ι
-  have hmp := GaussConc.measurePreserving_matUncurry (Fin n) ι
+  let e := matUncurryEquiv (Fin n) ι
+  have hmp := measurePreserving_matUncurry (Fin n) ι
   -- Apply `stdGauss_map_orthRows` to the uncurried linear map
   let W : (Fin n × ι) → (Fin n × ι) → ℝ :=
     fun p q ↦ if q.1 = p.1 then H q.2 p.2 else 0
@@ -1294,12 +1294,12 @@ lemma measurePreserving_mul_orth {n : ℕ} {ι : Type*} [Fintype ι] [DecidableE
   have hlin : (fun x : Fin n × ι → ℝ ↦ fun p ↦ ∑ q, W p q * x q) ∘ e =
       e ∘ (fun V : Matrix (Fin n) ι ℝ ↦ V * H) := by
     funext V ⟨i, j⟩
-    simp only [Function.comp_apply, e, GaussConc.matUncurryEquiv, MeasurableEquiv.coe_mk,
+    simp only [Function.comp_apply, e, matUncurryEquiv, MeasurableEquiv.coe_mk,
       Fintype.sum_prod_type, W, ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
       Finset.sum_ite_irrel, Finset.sum_const_zero]
     exact Finset.sum_congr rfl fun k _ ↦ mul_comm _ _
-  have hmap_e : ((GaussConc.gaussMatLaw (Fin n) ι).map (fun V ↦ V * H)).map e =
-      GaussConc.stdGaussLaw (Fin n × ι) := by
+  have hmap_e : ((stdGaussMat (Fin n) ι).map (fun V ↦ V * H)).map e =
+      stdGauss (Fin n × ι) := by
     rw [Measure.map_map e.measurable hm, ← hlin, ← Measure.map_map
       (measurable_pi_iff.mpr fun p ↦ Finset.measurable_sum Finset.univ fun q _ ↦
         (measurable_pi_apply q).const_mul _) e.measurable, hmp.map_eq,
@@ -1329,9 +1329,8 @@ private def colSplitSingle {n : ℕ} {ι : Type*} [DecidableEq ι] (j₀ : ι) :
 
 private lemma measurePreserving_colSplitSingle {n : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
     (j₀ : ι) :
-    MeasurePreserving (colSplitSingle (n := n) j₀) (GaussConc.gaussMatLaw (Fin n) ι)
-      ((GaussConc.stdGaussLaw (Fin n)).prod
-        (GaussConc.gaussMatLaw (Fin n) {j : ι // j ≠ j₀})) := by
+    MeasurePreserving (colSplitSingle (n := n) j₀) (stdGaussMat (Fin n) ι)
+      ((stdGauss (Fin n)).prod (stdGaussMat (Fin n) {j : ι // j ≠ j₀})) := by
   let pred : Fin n × ι → Prop := fun q ↦ q.2 = j₀
   let e1 : {q : Fin n × ι // pred q} ≃ Fin n :=
     { toFun := fun q ↦ q.1.1
@@ -1343,21 +1342,19 @@ private lemma measurePreserving_colSplitSingle {n : ℕ} {ι : Type*} [Fintype �
       invFun := fun r ↦ ⟨(r.1, r.2.1), r.2.2⟩
       left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
       right_inv := fun ⟨_, ⟨_, _⟩⟩ ↦ rfl }
-  have ha := GaussConc.measurePreserving_matUncurry (Fin n) ι
+  have ha := measurePreserving_matUncurry (Fin n) ι
   have hb := measurePreserving_piEquivPiSubtypeProd
     (fun _ : Fin n × ι ↦ gaussianReal 0 1) pred
-  have hc1 := measurePreserving_piCongrLeft (fun _ : Fin n ↦ gaussianReal 0 1) e1
-  have hc2 := measurePreserving_piCongrLeft
-    (fun _ : Fin n × {j : ι // j ≠ j₀} ↦ gaussianReal 0 1) e2
-  have hd2 := (GaussConc.measurePreserving_matUncurry (Fin n) {j : ι // j ≠ j₀}).symm
-    (GaussConc.matUncurryEquiv (Fin n) {j : ι // j ≠ j₀})
+  have hc1 := measurePreserving_piCongrLeft_stdGauss e1
+  have hc2 := measurePreserving_piCongrLeft_stdGauss e2
+  have hd2 := measurePreserving_matCurry (Fin n) {j : ι // j ≠ j₀}
   have hcomp := (hc1.prod (hd2.comp hc2)).comp (hb.comp ha)
   have hfn : (colSplitSingle (n := n) j₀ : Matrix (Fin n) ι ℝ → _) =
       Prod.map (MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ) e1)
-        ((GaussConc.matUncurryEquiv (Fin n) {j : ι // j ≠ j₀}).symm ∘
+        ((matUncurryEquiv (Fin n) {j : ι // j ≠ j₀}).symm ∘
           MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ) e2) ∘
         MeasurableEquiv.piEquivPiSubtypeProd (fun _ ↦ ℝ) pred ∘
-        GaussConc.matUncurryEquiv (Fin n) ι := by
+        matUncurryEquiv (Fin n) ι := by
     funext W
     refine Prod.ext (funext fun i ↦ ?_) (Matrix.ext fun i j ↦ ?_)
     · change W i j₀ = (Equiv.piCongrLeft (fun _ ↦ ℝ) e1
@@ -1379,7 +1376,7 @@ private lemma prob_clause_v_goodW {n : ℕ} {ι : Type*} [Fintype ι] [Decidable
         √(sqNorm (fun i ↦ W i j₀)) ≤ √(n : ℝ) + √(2 * x) ∧
         √(∑ j : {j : ι // j ≠ j₀}, (∑ i : Fin n, W i j.1 * W i j₀) ^ 2) ≤
           √(sqNorm (fun i ↦ W i j₀)) * (√(Fintype.card ι : ℝ) + √(2 * x))}
-    GaussConc.gaussMatLaw (Fin n) ι goodWᶜ ≤ ENNReal.ofReal (4 * Real.exp (-x)) := by
+    stdGaussMat (Fin n) ι goodWᶜ ≤ ENNReal.ofReal (4 * Real.exp (-x)) := by
   intro goodW
   let B1 : Set (Fin n → ℝ) := {z | 2 * √(x / n) + 2 * x / n < |sqNorm z / n - 1|}
   let B2 : Set (Fin n → ℝ) := {z | √(n : ℝ) + √(2 * x) < √(sqNorm z)}
@@ -1402,14 +1399,14 @@ private lemma prob_clause_v_goodW {n : ℕ} {ι : Type*} [Fintype ι] [Decidable
       exact ((Matrix.measurable_apply (i := i) (j := j)).comp measurable_snd).mul
         ((measurable_pi_apply i).comp measurable_fst)
     exact measurableSet_lt hL hR
-  have hB1 : GaussConc.stdGaussLaw (Fin n) B1 ≤ ENNReal.ofReal (2 * Real.exp (-x)) := by
+  have hB1 : stdGauss (Fin n) B1 ≤ ENNReal.ofReal (2 * Real.exp (-x)) := by
     rw [← ENNReal.ofReal_toReal (measure_ne_top _ _)]
     exact ENNReal.ofReal_le_ofReal (chiSq_two_sided hn hxpos)
-  have hB2 : GaussConc.stdGaussLaw (Fin n) B2 ≤ ENNReal.ofReal (Real.exp (-x)) := by
+  have hB2 : stdGauss (Fin n) B2 ≤ ENNReal.ofReal (Real.exp (-x)) := by
     rw [← ENNReal.ofReal_toReal (measure_ne_top _ _)]
     exact ENNReal.ofReal_le_ofReal (GaussConc.gauss_vec_norm_tail n hxpos.le)
   have hB3_sec : ∀ z : Fin n → ℝ,
-      GaussConc.gaussMatLaw (Fin n) {j : ι // j ≠ j₀} (Prod.mk z ⁻¹' B3) ≤
+      stdGaussMat (Fin n) {j : ι // j ≠ j₀} (Prod.mk z ⁻¹' B3) ≤
         ENNReal.ofReal (Real.exp (-x)) := by
     intro z
     by_cases hz : z = 0
@@ -1424,13 +1421,12 @@ private lemma prob_clause_v_goodW {n : ℕ} {ι : Type*} [Fintype ι] [Decidable
       let L : Matrix (Fin n) {j : ι // j ≠ j₀} ℝ → (Fin d → ℝ) :=
         fun W' m ↦ ∑ i : Fin n, (z i / r) * W' i (eJ.symm m)
       have hL_mp : MeasurePreserving L
-          (GaussConc.gaussMatLaw (Fin n) {j : ι // j ≠ j₀})
-          (GaussConc.stdGaussLaw (Fin d)) := by
+          (stdGaussMat (Fin n) {j : ι // j ≠ j₀}) (stdGauss (Fin d)) := by
         have hLm : Measurable L := measurable_pi_iff.mpr fun m ↦
           Finset.measurable_sum Finset.univ fun i _ ↦
             (Matrix.measurable_apply (i := i) (j := eJ.symm m)).const_mul _
         refine ⟨hLm, ?_⟩
-        let hmu := GaussConc.measurePreserving_matUncurry (Fin n) {j : ι // j ≠ j₀}
+        let hmu := measurePreserving_matUncurry (Fin n) {j : ι // j ≠ j₀}
         let Wmat : Fin d → (Fin n × {j : ι // j ≠ j₀}) → ℝ :=
           fun m q ↦ if q.2 = eJ.symm m then z q.1 / r else 0
         have hWorth : ∀ m₁ m₂, m₁ ≠ m₂ → ∑ q, Wmat m₁ q * Wmat m₂ q = 0 := by
@@ -1451,7 +1447,7 @@ private lemma prob_clause_v_goodW {n : ℕ} {ι : Type*} [Fintype ι] [Decidable
             unfold sqNorm; rw [Finset.sum_div]; exact Finset.sum_congr rfl fun _ _ ↦ div_pow _ _ 2
           rw [hsum, Real.sq_sqrt (sqNorm_nonneg z), div_self (sqNorm_pos hz).ne']
         have hcomp_eq : L = (fun y m ↦ ∑ q, Wmat m q * y q) ∘
-            GaussConc.matUncurryEquiv (Fin n) {j : ι // j ≠ j₀} := by
+            matUncurryEquiv (Fin n) {j : ι // j ≠ j₀} := by
           funext W' m
           simp only [Function.comp_apply, L, Fintype.sum_prod_type, Wmat, ite_mul, zero_mul,
             Finset.sum_ite_eq', Finset.mem_univ, ite_true]
@@ -1459,7 +1455,7 @@ private lemma prob_clause_v_goodW {n : ℕ} {ι : Type*} [Fintype ι] [Decidable
         rw [hcomp_eq, ← Measure.map_map
           (measurable_pi_iff.mpr fun m ↦ Finset.measurable_sum Finset.univ fun q _ ↦
             (measurable_pi_apply q).const_mul _)
-          (GaussConc.matUncurryEquiv (Fin n) {j : ι // j ≠ j₀}).measurable,
+          (matUncurryEquiv (Fin n) {j : ι // j ≠ j₀}).measurable,
           hmu.map_eq, stdGauss_map_orthRows Wmat hWorth]
         simp only [hWnorm, Real.toNNReal_one]
       set S : Set (Fin d → ℝ) := {ξ | √(d : ℝ) + √(2 * x) < √(sqNorm ξ)}
@@ -1485,24 +1481,23 @@ private lemma prob_clause_v_goodW {n : ℕ} {ι : Type*} [Fintype ι] [Decidable
         have hd_real : √(d : ℝ) ≤ √(Fintype.card ι : ℝ) :=
           Real.sqrt_le_sqrt (by exact_mod_cast hd_le)
         nlinarith
-      calc GaussConc.gaussMatLaw (Fin n) {j : ι // j ≠ j₀} (Prod.mk z ⁻¹' B3)
-          ≤ GaussConc.gaussMatLaw (Fin n) {j : ι // j ≠ j₀} (L ⁻¹' S) := measure_mono hsub3
-        _ = GaussConc.stdGaussLaw (Fin d) S := hL_mp.measure_preimage hSm.nullMeasurableSet
-        _ = ENNReal.ofReal (GaussConc.stdGaussLaw (Fin d) S).toReal :=
+      calc stdGaussMat (Fin n) {j : ι // j ≠ j₀} (Prod.mk z ⁻¹' B3)
+          ≤ stdGaussMat (Fin n) {j : ι // j ≠ j₀} (L ⁻¹' S) := measure_mono hsub3
+        _ = stdGauss (Fin d) S := hL_mp.measure_preimage hSm.nullMeasurableSet
+        _ = ENNReal.ofReal (stdGauss (Fin d) S).toReal :=
             (ENNReal.ofReal_toReal (measure_ne_top _ _)).symm
         _ ≤ ENNReal.ofReal (Real.exp (-x)) :=
             ENNReal.ofReal_le_ofReal (GaussConc.gauss_vec_norm_tail d hxpos.le)
-  have hB3 : ((GaussConc.stdGaussLaw (Fin n)).prod
-      (GaussConc.gaussMatLaw (Fin n) {j : ι // j ≠ j₀})) B3 ≤
+  have hB3 : ((stdGauss (Fin n)).prod
+      (stdGaussMat (Fin n) {j : ι // j ≠ j₀})) B3 ≤
       ENNReal.ofReal (Real.exp (-x)) := by
     rw [Measure.prod_apply hB3m]
-    calc ∫⁻ z, GaussConc.gaussMatLaw (Fin n) {j : ι // j ≠ j₀} (Prod.mk z ⁻¹' B3)
-          ∂GaussConc.stdGaussLaw (Fin n)
-        ≤ ∫⁻ _, ENNReal.ofReal (Real.exp (-x)) ∂GaussConc.stdGaussLaw (Fin n) :=
+    calc ∫⁻ z, stdGaussMat (Fin n) {j : ι // j ≠ j₀} (Prod.mk z ⁻¹' B3)
+          ∂stdGauss (Fin n)
+        ≤ ∫⁻ _, ENNReal.ofReal (Real.exp (-x)) ∂stdGauss (Fin n) :=
           lintegral_mono hB3_sec
       _ = ENNReal.ofReal (Real.exp (-x)) := by simp
-  set μP := (GaussConc.stdGaussLaw (Fin n)).prod
-    (GaussConc.gaussMatLaw (Fin n) {j : ι // j ≠ j₀})
+  set μP := (stdGauss (Fin n)).prod (stdGaussMat (Fin n) {j : ι // j ≠ j₀})
   have hsubW : goodWᶜ ⊆
       colSplitSingle (n := n) j₀ ⁻¹' ((Prod.fst ⁻¹' B1) ∪ (Prod.fst ⁻¹' B2) ∪ B3) := by
     intro W hW
@@ -1515,18 +1510,18 @@ private lemma prob_clause_v_goodW {n : ℕ} {ι : Type*} [Fintype ι] [Decidable
     · right; exact h
   have hUm : MeasurableSet ((Prod.fst ⁻¹' B1) ∪ (Prod.fst ⁻¹' B2) ∪ B3) :=
     ((measurable_fst hB1m).union (measurable_fst hB2m)).union hB3m
-  calc GaussConc.gaussMatLaw (Fin n) ι goodWᶜ
-      ≤ GaussConc.gaussMatLaw (Fin n) ι
+  calc stdGaussMat (Fin n) ι goodWᶜ
+      ≤ stdGaussMat (Fin n) ι
           (colSplitSingle (n := n) j₀ ⁻¹' ((Prod.fst ⁻¹' B1) ∪ (Prod.fst ⁻¹' B2) ∪ B3)) :=
         measure_mono hsubW
     _ = μP ((Prod.fst ⁻¹' B1) ∪ (Prod.fst ⁻¹' B2) ∪ B3) :=
         (measurePreserving_colSplitSingle (n := n) j₀).measure_preimage hUm.nullMeasurableSet
     _ ≤ μP (Prod.fst ⁻¹' B1) + μP (Prod.fst ⁻¹' B2) + μP B3 :=
         (measure_union_le _ _).trans (add_le_add (measure_union_le _ _) le_rfl)
-    _ = GaussConc.stdGaussLaw (Fin n) B1 + GaussConc.stdGaussLaw (Fin n) B2 + μP B3 := by
-        have h1 : μP (Prod.fst ⁻¹' B1) = GaussConc.stdGaussLaw (Fin n) B1 :=
+    _ = stdGauss (Fin n) B1 + stdGauss (Fin n) B2 + μP B3 := by
+        have h1 : μP (Prod.fst ⁻¹' B1) = stdGauss (Fin n) B1 :=
           measurePreserving_fst.measure_preimage hB1m.nullMeasurableSet
-        have h2 : μP (Prod.fst ⁻¹' B2) = GaussConc.stdGaussLaw (Fin n) B2 :=
+        have h2 : μP (Prod.fst ⁻¹' B2) = stdGauss (Fin n) B2 :=
           measurePreserving_fst.measure_preimage hB2m.nullMeasurableSet
         rw [h1, h2]
     _ ≤ ENNReal.ofReal (2 * Real.exp (-x)) + ENNReal.ofReal (Real.exp (-x)) +
@@ -1730,12 +1725,12 @@ lemma prob_clause_v (s : Scales) {n p : ℕ} (hn : 0 < n) (β0 : Fin p → ℝ) 
       have h12 : 0 ≤ 1 + √2 := by positivity
       have h12' : 0 ≤ (1 + √2) * √2 := by positivity
       nlinarith
-    have hgoodW_compl : GaussConc.gaussMatLaw (Fin n) S0 goodWᶜ ≤
+    have hgoodW_compl : stdGaussMat (Fin n) S0 goodWᶜ ≤
         ENNReal.ofReal (4 * Real.exp (-x)) := by
       simpa [goodW, Fintype.card_coe] using prob_clause_v_goodW (ι := S0) hn j₀' hxpos
     -- Combine with `hmp2`, `hmp3`
     have hmp_all : MeasurePreserving (fun V : Matrix (Fin n) (Fin p) ℝ ↦ colSubmatrix V S0 * H)
-        (GaussConc.gaussMatLaw (Fin n) (Fin p)) (GaussConc.gaussMatLaw (Fin n) S0) :=
+        (stdGaussMat (Fin n) (Fin p)) (stdGaussMat (Fin n) S0) :=
       hmp3.comp hmp2
     set E5 : Set (Matrix (Fin n) (Fin p) ℝ) :=
       {X | 11 * s.τx ^ 2 * B * √((S0.card + x) / n) < s.calErr ⟨X, β0⟩}
@@ -1752,12 +1747,12 @@ lemma prob_clause_v (s : Scales) {n p : ℕ} (hn : 0 < n) (β0 : Fin p → ℝ) 
         mul_le_mul (mul_le_mul_of_nonneg_left hB hτ2.le) h1 (Real.sqrt_nonneg _) (by positivity)
       linarith
     calc designLaw s n p E5
-        = GaussConc.gaussMatLaw (Fin n) (Fin p)
+        = stdGaussMat (Fin n) (Fin p)
             ((fun V : Matrix (Fin n) (Fin p) ℝ ↦ (s.τx * s.σ) • V) ⁻¹' E5) :=
           designLawCols_apply_eq_scale s n (Fin p) E5
-      _ ≤ GaussConc.gaussMatLaw (Fin n) (Fin p)
+      _ ≤ stdGaussMat (Fin n) (Fin p)
             ((fun V ↦ colSubmatrix V S0 * H) ⁻¹' goodWᶜ) := measure_mono hsub5
-      _ ≤ GaussConc.gaussMatLaw (Fin n) S0 goodWᶜ := by
+      _ ≤ stdGaussMat (Fin n) S0 goodWᶜ := by
           rw [← hmp_all.map_eq]
           exact Measure.le_map_apply hmp_all.measurable.aemeasurable goodWᶜ
       _ ≤ ENNReal.ofReal (4 * Real.exp (-x)) := hgoodW_compl

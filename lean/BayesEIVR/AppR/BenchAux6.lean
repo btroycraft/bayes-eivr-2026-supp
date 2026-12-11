@@ -362,7 +362,7 @@ private lemma prop_bench_b_case1 (s : Scales) (B : ℝ) {CR : ℝ} (hCR : 1 ≤ 
       (hlogP_top.const_mul_atTop (Real.sqrt_pos.mpr Real.pi_pos))
     exact ht.eventually (Iic_mem_nhds (by positivity))
   have hprob_V : ∀ᶠ n in atTop,
-      (stdLaw (p n - s0 n) {ζ | (1 : ℝ) <
+      (stdGauss (Fin (p n - s0 n)) {ζ | (1 : ℝ) <
         |expHalfSqSum (p n - s0 n) ζ / expHalfSqScale (p n - s0 n) - 1|}).toReal ≤ δ / 3 :=
     ((expHalfSqSum_ratio_tendsto one_pos).comp hP_top).eventually (Iic_mem_nhds (by positivity))
   -- Large `a n` threshold so `2 C0 exp(-Ω) (1 + exp(C5/2) wbar) ≤ ε` and `≤ 1/2`
@@ -589,11 +589,12 @@ private lemma prop_bench_b_case1 (s : Scales) (B : ℝ) {CR : ℝ} (hCR : 1 ≤ 
         add_le_add (regEvent_compl_le s hCR0 hR1 hs0 (by omega) hP3 (sbar n))
           (Measure.le_map_apply (measurable_zetaVec s hn θ).aemeasurable _)
     _ = ENNReal.ofReal (8 / (Real.exp 1 * P) + Real.exp (-(n : ℝ) / 10)) +
-        stdLaw P (Eu ∪ EV) := by rw [zetaVec_law]
+        stdGauss (Fin P) (Eu ∪ EV) := by rw [zetaVec_law]
     _ ≤ ENNReal.ofReal (8 / (Real.exp 1 * P) + Real.exp (-(n : ℝ) / 10)) +
-        (stdLaw P Eu + stdLaw P EV) := add_le_add le_rfl (measure_union_le Eu EV)
+        (stdGauss (Fin P) Eu + stdGauss (Fin P) EV) := add_le_add le_rfl (measure_union_le Eu EV)
     _ = ENNReal.ofReal (8 / (Real.exp 1 * P) + Real.exp (-(n : ℝ) / 10)) +
-        (ENNReal.ofReal (stdLaw P Eu).toReal + ENNReal.ofReal (stdLaw P EV).toReal) := by
+        (ENNReal.ofReal (stdGauss (Fin P) Eu).toReal +
+          ENNReal.ofReal (stdGauss (Fin P) EV).toReal) := by
         rw [ENNReal.ofReal_toReal (measure_ne_top _ _), ENNReal.ofReal_toReal (measure_ne_top _ _)]
     _ ≤ ENNReal.ofReal (δ / 3) + (ENNReal.ofReal (δ / 3) + ENNReal.ofReal (δ / 3)) := by
         gcongr
@@ -771,7 +772,7 @@ private lemma prop_bench_b_case3 (s : Scales) (B : ℝ) {CR : ℝ} (hCR : 1 ≤ 
           _ ≤ Real.sqrt (π * Real.log (p n - s0 n : ℕ)) := Real.sqrt_le_sqrt hle)
     exact (tendsto_inv_atTop_zero.comp h1).eventually (Iic_mem_nhds (by positivity))
   have hprob_V : ∀ᶠ n in atTop,
-      (stdLaw (p n - s0 n) {ζ | (1 : ℝ) <
+      (stdGauss (Fin (p n - s0 n)) {ζ | (1 : ℝ) <
         |expHalfSqSum (p n - s0 n) ζ / expHalfSqScale (p n - s0 n) - 1|}).toReal ≤ δ / 5 :=
     ((expHalfSqSum_ratio_tendsto one_pos).comp hP_top).eventually (Iic_mem_nhds (by positivity))
   set Csq : ℝ := (k0 : ℝ) ^ 2 * (2 * Real.sqrt (π / 2) * M0 ^ 2) * (max (2 * M0) 1) ^ k0
@@ -1187,14 +1188,16 @@ private lemma prop_bench_b_case3 (s : Scales) (B : ℝ) {CR : ℝ} (hCR : 1 ≤ 
         add_le_add (add_le_add (regEvent_compl_le s hCR0 hR1 hs0 (by omega) hP3 (sbar n))
           (Measure.le_map_apply (measurable_zetaVec s hn θ).aemeasurable _)) hEWall_le
     _ = (ENNReal.ofReal (8 / (Real.exp 1 * P) + Real.exp (-(n : ℝ) / 10)) +
-          stdLaw P (Eu ∪ E2l ∪ EV)) + ENNReal.ofReal (δ / 5) := by rw [zetaVec_law]
+          stdGauss (Fin P) (Eu ∪ E2l ∪ EV)) + ENNReal.ofReal (δ / 5) := by rw [zetaVec_law]
     _ ≤ (ENNReal.ofReal (8 / (Real.exp 1 * P) + Real.exp (-(n : ℝ) / 10)) +
-          ((stdLaw P Eu + stdLaw P E2l) + stdLaw P EV)) + ENNReal.ofReal (δ / 5) :=
+          ((stdGauss (Fin P) Eu + stdGauss (Fin P) E2l) + stdGauss (Fin P) EV)) +
+          ENNReal.ofReal (δ / 5) :=
         add_le_add (add_le_add le_rfl ((measure_union_le _ _).trans
           (add_le_add (measure_union_le _ _) le_rfl))) le_rfl
     _ = (ENNReal.ofReal (8 / (Real.exp 1 * P) + Real.exp (-(n : ℝ) / 10)) +
-          ((ENNReal.ofReal (stdLaw P Eu).toReal + ENNReal.ofReal (stdLaw P E2l).toReal) +
-            ENNReal.ofReal (stdLaw P EV).toReal)) + ENNReal.ofReal (δ / 5) := by
+          ((ENNReal.ofReal (stdGauss (Fin P) Eu).toReal +
+              ENNReal.ofReal (stdGauss (Fin P) E2l).toReal) +
+            ENNReal.ofReal (stdGauss (Fin P) EV).toReal)) + ENNReal.ofReal (δ / 5) := by
         rw [ENNReal.ofReal_toReal (measure_ne_top _ _), ENNReal.ofReal_toReal (measure_ne_top _ _),
           ENNReal.ofReal_toReal (measure_ne_top _ _)]
     _ ≤ (ENNReal.ofReal (δ / 5) + ((ENNReal.ofReal (δ / 5) + ENNReal.ofReal (δ / 5)) +

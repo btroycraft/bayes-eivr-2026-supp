@@ -28,10 +28,9 @@ namespace BayesEIVR
 
 /-- The tail of `‖z‖²` under `N(0, I_ι)` depends only on `|ι|`. -/
 lemma pi_std_sqNorm_tail {ι : Type*} [Fintype ι] (y : ℝ) :
-    (stdLaw ι) {z | y < sqNorm z} =
-      (Measure.pi fun _ : Fin (Fintype.card ι) ↦ gaussianReal 0 1) {z | y < sqNorm z} := by
-  have h := measurePreserving_piCongrLeft (fun _ : ι ↦ gaussianReal 0 1)
-    (Fintype.equivFin ι).symm
+    stdGauss ι {z | y < sqNorm z} =
+      stdGauss (Fin (Fintype.card ι)) {z | y < sqNorm z} := by
+  have h := measurePreserving_piCongrLeft_stdGauss (Fintype.equivFin ι).symm
   have hm : MeasurableSet {z : ι → ℝ | y < sqNorm z} :=
     measurableSet_lt measurable_const continuous_sqNorm.measurable
   rw [← h.measure_preimage hm.nullMeasurableSet]
@@ -45,7 +44,7 @@ lemma pi_std_sqNorm_tail {ι : Type*} [Fintype ι] (y : ℝ) :
 `P{‖z‖² > k + 2(kx)^{1/2} + 2x} ≤ e^{-x}`. -/
 lemma pi_std_chiSq_upper {ι : Type*} [Fintype ι] (hk : 0 < Fintype.card ι) {x : ℝ}
     (hx : 0 < x) :
-    (stdLaw ι) {z | Fintype.card ι + 2 * √(Fintype.card ι * x) + 2 * x < sqNorm z} ≤
+    stdGauss ι {z | Fintype.card ι + 2 * √(Fintype.card ι * x) + 2 * x < sqNorm z} ≤
       ENNReal.ofReal (Real.exp (-x)) := by
   rw [pi_std_sqNorm_tail]
   have h := chiSq_upper_tail hk hx
@@ -196,11 +195,11 @@ lemma abold_tail (hn : 0 < n) {x : ℝ} (hx : 0 < x) :
       = noiseLaw n p (s.abold θ ⁻¹' A) := rfl
     _ ≤ (noiseLaw n p).map (s.abold θ) A :=
         Measure.le_map_apply (s.measurable_abold θ).aemeasurable _
-    _ = (stdLaw θ.supp).map (s.decF θ *ᵥ ·) A := by rw [s.law_abold θ hn]
-    _ = stdLaw θ.supp ((s.decF θ *ᵥ ·) ⁻¹' A) := by
+    _ = (stdGauss θ.supp).map (s.decF θ *ᵥ ·) A := by rw [s.law_abold θ hn]
+    _ = stdGauss θ.supp ((s.decF θ *ᵥ ·) ⁻¹' A) := by
         refine Measure.map_apply (measurable_mulVec _) ?_
         exact measurableSet_lt measurable_const continuous_sqNorm.measurable.sqrt
-    _ ≤ stdLaw θ.supp {z | (k : ℝ) + 2 * √(k * x) + 2 * x < sqNorm z} := by
+    _ ≤ stdGauss θ.supp {z | (k : ℝ) + 2 * √(k * x) + 2 * x < sqNorm z} := by
         refine measure_mono fun z hz ↦ ?_
         simp only [Set.mem_preimage, A, Set.mem_ofPred_eq, hk] at hz ⊢
         have h1 := s.sqNorm_decF_mulVec_le θ z

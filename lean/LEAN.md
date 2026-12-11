@@ -34,6 +34,13 @@ Build: `lake build` (first build of Mathlib's cache takes a few minutes; later b
   `noiseLaw n p`; `s.data θ ω` is the data `(Y, Z)` of `eq:data`, and `E₀[f] = s.E0 θ f`. `G = X₀ᵀX₀/(nσ²)` is
   `Truth.G`.
 
+## Shared definitions (consolidated 2026-12-11)
+
+- `stdGauss ι` and `stdGaussMat α β` (`StdGauss.lean`) are the standard Gaussian product laws on `ι → ℝ` and on
+  matrices; every part of the library uses them (`noiseLaw` is `stdGauss ⊗ stdGaussMat`).
+- `opNormRect` and `sMinRect` (`MatrixNorms.lean`) are the operator norm and smallest singular value of a rectangular
+  matrix, with `opNormRect_eq_iSup_mulVec`, `opNormRect_eq_sqrt_lamMax` and `sMinRect_eq_sqrt_lamMin`.
+
 ## Departures from the paper
 
 - Lemma `appA:lem:posterior`(c) and (d) are stated for the posterior restricted to an arbitrary finite class of

@@ -9,9 +9,8 @@ singular values of a Gaussian matrix (Vershynin 2012, Theorem 5.32).
 
 The Appendix I results carry `GordonBounds` (file `Norms.lean`) as an explicit hypothesis. It is
 proved here from `Gordon.gordon_expected_singMax` and `Gordon.gordon_expected_singMin`
-(`AppG/Gordon.lean`): the laws `GaussConc.gaussMatLaw (Fin P) (Fin d)` and
-`Gordon.stdGaussMatrix P d` are the same product of standard normals, and `GaussConc.matOpNorm`,
-`GaussConc.matSMin` are `Gordon.singMax`, `Gordon.singMin` by definition.
+(`AppG/Gordon.lean`), which are stated directly in terms of `opNormRect`, `sMinRect`, and
+`stdGaussMat`.
 -/
 
 namespace BayesEIVR.AppI

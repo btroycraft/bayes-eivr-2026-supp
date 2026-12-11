@@ -221,17 +221,17 @@ lemma addStd_noise : AddStdCoords (noiseLaw n p) (noiseCoord (n := n) (p := p)) 
 
 /-- The entries `c_{ia}` of `c ∼ ⊗ᵢ ⊗ₐ N(0, 1)` are independent standard normals. -/
 lemma addStd_cols {α : Type*} [Fintype α] :
-    AddStdCoords (Measure.pi fun _ : Fin n ↦ Measure.pi fun _ : α ↦ gaussianReal 0 1)
-      (fun (q : Fin n × α) (c : Fin n → α → ℝ) ↦ c q.1 q.2) := by
+    AddStdCoords (stdGaussMat (Fin n) α)
+      (fun (q : Fin n × α) (c : Matrix (Fin n) α ℝ) ↦ c q.1 q.2) := by
   refine ⟨fun q ↦ (measurable_pi_apply q.2).comp (measurable_pi_apply q.1), fun w ↦ ?_⟩
-  have hrow : ∀ E : Fin n → α → ℝ,
+  have hrow : ∀ E : Matrix (Fin n) α ℝ,
       cexp ((∑ q : Fin n × α, w q * E q.1 q.2 : ℝ) * I) =
         ∏ i, cexp ((∑ j, w (i, j) * E i j : ℝ) * I) := by
     intro E; rw [← Complex.exp_sum]; congr 1; rw [Fintype.sum_prod_type]; push_cast
     simp only [Finset.sum_mul]
   simp_rw [hrow]
-  rw [integral_fintype_prod_eq_prod
-    (f := fun i (e : α → ℝ) ↦ cexp ((∑ j, w (i, j) * e j : ℝ) * I))]
+  refine (integral_fintype_prod_eq_prod (μ := fun _ : Fin n ↦ stdGauss α)
+    (f := fun i (e : α → ℝ) ↦ cexp ((∑ j, w (i, j) * e j : ℝ) * I))).trans ?_
   simp_rw [integral_cexp_pi, ← Complex.exp_sum]
   congr 1
   rw [Fintype.sum_prod_type]
@@ -250,12 +250,12 @@ variable {n p : ℕ}
 /-- The law of the columns of `E` outside `A`. -/
 noncomputable def addLawR (n p : ℕ) (A : Finset (Fin p)) :
     Measure (Fin n → {l : Fin p // l ∉ A} → ℝ) :=
-  Measure.pi fun _ ↦ Measure.pi fun _ ↦ gaussianReal 0 1
+  stdGaussMat (Fin n) {l : Fin p // l ∉ A}
 
 /-- The law of the columns of `E` in `A`, indexed by `{l // ¬ l ∉ A}`. -/
 noncomputable def addLawC (n p : ℕ) (A : Finset (Fin p)) :
     Measure (Fin n → {l : Fin p // ¬ l ∉ A} → ℝ) :=
-  Measure.pi fun _ ↦ Measure.pi fun _ ↦ gaussianReal 0 1
+  stdGaussMat (Fin n) {l : Fin p // ¬ l ∉ A}
 
 instance (A : Finset (Fin p)) : IsProbabilityMeasure (addLawR n p A) := by
   unfold addLawR; infer_instance
@@ -266,7 +266,7 @@ instance (A : Finset (Fin p)) : IsProbabilityMeasure (addLawC n p A) := by
 /-- The law of `(ε, E_{·,Aᶜ})`. -/
 noncomputable def addLawRest (n p : ℕ) (A : Finset (Fin p)) :
     Measure ((Fin n → ℝ) × (Fin n → {l : Fin p // l ∉ A} → ℝ)) :=
-  (Measure.pi fun _ : Fin n ↦ gaussianReal 0 1).prod (addLawR n p A)
+  (stdGauss (Fin n)).prod (addLawR n p A)
 
 instance (A : Finset (Fin p)) : IsProbabilityMeasure (addLawRest n p A) := by
   unfold addLawRest; infer_instance
@@ -322,25 +322,30 @@ theorem addColSplit_mp (A : Finset (Fin p)) :
     MeasurePreserving (addColSplit (n := n) A) (noiseLaw n p)
       ((addLawRest n p A).prod (addLawC n p A)) := by
   have h1 : MeasurePreserving
-      (fun (E : Fin n → Fin p → ℝ) (i : Fin n) ↦
+      (fun (E : Matrix (Fin n) (Fin p) ℝ) (i : Fin n) ↦
         MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin p ↦ ℝ) (· ∉ A) (E i))
-      (Measure.pi fun _ : Fin n ↦ Measure.pi fun _ : Fin p ↦ gaussianReal 0 1)
-      (Measure.pi fun _ : Fin n ↦ (Measure.pi fun _ : {l : Fin p // l ∉ A} ↦ gaussianReal 0 1).prod
-        (Measure.pi fun _ : {l : Fin p // ¬ l ∉ A} ↦ gaussianReal 0 1)) :=
+      (stdGaussMat (Fin n) (Fin p))
+      (Measure.pi fun _ : Fin n ↦ (stdGauss {l : Fin p // l ∉ A}).prod
+        (stdGauss {l : Fin p // ¬ l ∉ A})) :=
     measurePreserving_pi _ _ fun _ ↦
       measurePreserving_piEquivPiSubtypeProd (fun _ : Fin p ↦ gaussianReal 0 1) (· ∉ A)
   have h2 := measurePreserving_arrowProdEquivProdArrow ({l : Fin p // l ∉ A} → ℝ)
     ({l : Fin p // ¬ l ∉ A} → ℝ) (Fin n)
-    (fun _ ↦ Measure.pi fun _ : {l : Fin p // l ∉ A} ↦ gaussianReal 0 1)
-    (fun _ ↦ Measure.pi fun _ : {l : Fin p // ¬ l ∉ A} ↦ gaussianReal 0 1)
-  have h3 := (MeasurePreserving.id (Measure.pi fun _ : Fin n ↦ gaussianReal 0 1)).prod (h2.comp h1)
-  have h4 := (measurePreserving_prodAssoc (Measure.pi fun _ : Fin n ↦ gaussianReal 0 1)
+    (fun _ ↦ stdGauss {l : Fin p // l ∉ A})
+    (fun _ ↦ stdGauss {l : Fin p // ¬ l ∉ A})
+  have h3 := (MeasurePreserving.id (stdGauss (Fin n))).prod (h2.comp h1)
+  have h4 := (measurePreserving_prodAssoc (stdGauss (Fin n))
     (addLawR n p A) (addLawC n p A)).symm MeasurableEquiv.prodAssoc
   have h5 := h4.comp h3
-  convert h5 using 1
-  · funext ω; rfl
-  · rfl
-  · rfl
+  have hf : addColSplit (n := n) A =
+      ⇑MeasurableEquiv.prodAssoc.symm ∘
+        Prod.map id (⇑(MeasurableEquiv.arrowProdEquivProdArrow
+          ({l : Fin p // l ∉ A} → ℝ) ({l : Fin p // ¬ l ∉ A} → ℝ) (Fin n)) ∘
+          fun (E : Matrix (Fin n) (Fin p) ℝ) (i : Fin n) ↦
+            MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin p ↦ ℝ) (· ∉ A) (E i)) := by
+    funext ω; rfl
+  rw [hf]
+  exact h5
 
 /-- Tonelli's theorem for the column split: for measurable `F ≥ 0` on the noise,
 `E F = ∫∫ F(embed(r, c)) dP_C(c) dP_R(r)`. -/

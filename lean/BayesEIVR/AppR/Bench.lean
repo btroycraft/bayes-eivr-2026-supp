@@ -120,7 +120,8 @@ theorem lemma_odds_a (s : Scales) {n p : ℕ} (Y : Fin n → ℝ) (X : Matrix (F
   ⟨fun S ↦ ridge_isLeast s Y X S, fun {_} hπ0 hπ1 {_ _ _} hS hT hST ↦
     ⟨lemma_odds_a_odds s Y X hπ0 hπ1 hS hT hST, lemma_odds_a_exponent s Y X hST⟩⟩
 
-/-- Lemma `appR:lem:odds`(b): for independent standard normal variables `ζ₁, …, ζ_P` (`stdLaw P`),
+/-- Lemma `appR:lem:odds`(b): for independent standard normal variables `ζ₁, …, ζ_P`
+(`stdGauss (Fin P)`),
 1. for `P ≥ 3` and `u = 2 log P + log log P`,
    `P{max_j ζ_j² > u} ≤ 1 / (π^{1/2} log P)` and `P{max_j ζ_j² > 2 log P} ≤ 1 / (π log P)^{1/2}`;
 2. `V / [2 P (log P / π)^{1/2}] → 1` in probability as `P → ∞`, where `V = ∑_{j=1}^P e^{ζ_j² / 2}`.
@@ -130,13 +131,14 @@ theorem lemma_odds_b :
     (∀ {P : ℕ} (hP : 3 ≤ P),
       have hne : (Finset.univ : Finset (Fin P)).Nonempty :=
         Finset.univ_nonempty_iff.mpr ⟨⟨0, by omega⟩⟩
-      (stdLaw P {ζ : Fin P → ℝ | uLevel P < Finset.univ.sup' hne (fun j ↦ ζ j ^ 2)}).toReal ≤
+      (stdGauss (Fin P) {ζ : Fin P → ℝ |
+          uLevel P < Finset.univ.sup' hne (fun j ↦ ζ j ^ 2)}).toReal ≤
         (Real.sqrt π * Real.log P)⁻¹ ∧
-      (stdLaw P {ζ : Fin P → ℝ |
+      (stdGauss (Fin P) {ζ : Fin P → ℝ |
         2 * Real.log P < Finset.univ.sup' hne (fun j ↦ ζ j ^ 2)}).toReal ≤
         (Real.sqrt (π * Real.log P))⁻¹) ∧
     (∀ {ε : ℝ}, 0 < ε →
-      Tendsto (fun P ↦ (stdLaw P {ζ : Fin P → ℝ |
+      Tendsto (fun P ↦ (stdGauss (Fin P) {ζ : Fin P → ℝ |
         ε < |expHalfSqSum P ζ / expHalfSqScale P - 1|}).toReal) atTop (𝓝 0)) :=
   ⟨fun hP ↦ ⟨max_sq_gt_u_le hP, max_sq_gt_two_log_le hP⟩, fun hε ↦ expHalfSqSum_ratio_tendsto hε⟩
 

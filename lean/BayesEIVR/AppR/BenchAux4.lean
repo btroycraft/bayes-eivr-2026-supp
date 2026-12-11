@@ -421,25 +421,23 @@ lemma measurable_zetaVec (s : Scales) {n p : ℕ} (hn : 0 < n) (θ : Truth n p) 
 
 /-- For a fixed unit vector `u ∈ ℝⁿ`, `(uᵀ E_{·,j})_{j ∉ S₀}` has exact law `N_P(0, I_P)`. -/
 private lemma map_unit_dot_E {n p : ℕ} (θ : Truth n p) {u : Fin n → ℝ} (hu : sqNorm u = 1) :
-    (Measure.pi fun _ : Fin n ↦ Measure.pi fun _ : Fin p ↦ gaussianReal 0 1).map
+    (stdGaussMat (Fin n) (Fin p)).map
       (fun E (r : Fin (p - θ.supp.card)) ↦ u ⬝ᵥ (fun i ↦ E i ((complEquiv θ).symm r).1)) =
-      stdLaw (p - θ.supp.card) := by
+      stdGauss (Fin (p - θ.supp.card)) := by
   open Complex in
   set P := p - θ.supp.card
-  set μE : Measure (Fin n → Fin p → ℝ) :=
-    Measure.pi fun _ : Fin n ↦ Measure.pi fun _ : Fin p ↦ gaussianReal 0 1
-  let g : (Fin n → Fin p → ℝ) → Fin P → ℝ :=
+  let g : Matrix (Fin n) (Fin p) ℝ → Fin P → ℝ :=
     fun E r ↦ u ⬝ᵥ (fun i ↦ E i ((complEquiv θ).symm r).1)
   have hgm : Measurable g :=
     measurable_pi_iff.2 fun r ↦ by simp only [g, dotProduct]; fun_prop
-  rw [stdLaw, ← charFun_eq_pi_iff]
+  rw [← charFun_eq_pi_iff]
   intro t
   rw [charFun_apply, integral_map (by fun_prop) (by fun_prop),
     integral_map hgm.aemeasurable (by fun_prop)]
   -- Express inner product as a sum over rows `i : Fin n`
   let c : Fin p → ℝ := fun j ↦
     if h : j ∈ θ.suppᶜ then t (complEquiv θ ⟨j, h⟩) else 0
-  have hinner : ∀ E : Fin n → Fin p → ℝ,
+  have hinner : ∀ E : Matrix (Fin n) (Fin p) ℝ,
       cexp ((inner ℝ (WithLp.toLp 2 (g E)) t : ℝ) * I) =
         ∏ i : Fin n, cexp ((∑ j : Fin p, (u i * c j) * E i j : ℝ) * I) := by
     intro E
@@ -463,8 +461,8 @@ private lemma map_unit_dot_E {n p : ℕ} (θ : Truth n p) {u : Fin n → ℝ} (h
             simp only [c, hj, dite_false, mul_zero, zero_mul]
     exact_mod_cast hre
   simp_rw [hinner]
-  rw [integral_fintype_prod_eq_prod
-    (f := fun i (row : Fin p → ℝ) ↦ cexp ((∑ j : Fin p, (u i * c j) * row j : ℝ) * I))]
+  refine (integral_fintype_prod_eq_prod (μ := fun _ : Fin n ↦ stdGauss (Fin p))
+    (f := fun i (row : Fin p → ℝ) ↦ cexp ((∑ j : Fin p, (u i * c j) * row j : ℝ) * I))).trans ?_
   simp_rw [integral_cexp_pi, ← Complex.exp_sum]
   have hcsq : ∑ j : Fin p, c j ^ 2 = ∑ r : Fin P, t.ofLp r ^ 2 := by
     calc ∑ j : Fin p, c j ^ 2
@@ -501,23 +499,23 @@ under `noiseLaw n p`, `(ζ_j)_{j ∉ S₀}` has law `N_{p - |S₀|}(0, I)`.
 
 Status: proved. -/
 theorem zetaVec_law (s : Scales) {n p : ℕ} (hn : 0 < n) (θ : Truth n p) :
-    (noiseLaw n p).map (zetaVec s hn θ) = stdLaw (p - θ.supp.card) := by
+    (noiseLaw n p).map (zetaVec s hn θ) = stdGauss (Fin (p - θ.supp.card)) := by
   ext S hS
   rw [Measure.map_apply (measurable_zetaVec s hn θ) hS]
   have hpre : MeasurableSet (zetaVec s hn θ ⁻¹' S) := (measurable_zetaVec s hn θ) hS
   rw [noiseLaw, Measure.prod_apply hpre]
   have hsec : ∀ ε : Fin n → ℝ,
-      (Measure.pi fun _ : Fin n ↦ Measure.pi fun _ : Fin p ↦ gaussianReal 0 1)
-        (Prod.mk ε ⁻¹' (zetaVec s hn θ ⁻¹' S)) = stdLaw (p - θ.supp.card) S := by
+      stdGaussMat (Fin n) (Fin p)
+        (Prod.mk ε ⁻¹' (zetaVec s hn θ ⁻¹' S)) = stdGauss (Fin (p - θ.supp.card)) S := by
     intro ε
-    let g : (Fin n → Fin p → ℝ) → Fin (p - θ.supp.card) → ℝ :=
+    let g : Matrix (Fin n) (Fin p) ℝ → Fin (p - θ.supp.card) → ℝ :=
       fun E r ↦ zetaDir s hn θ ε ⬝ᵥ (fun i ↦ E i ((complEquiv θ).symm r).1)
     have hgm : Measurable g :=
       measurable_pi_iff.2 fun r ↦ by simp only [g, dotProduct]; fun_prop
-    have heq : Prod.mk ε ⁻¹' (zetaVec s hn θ ⁻¹' S) = g ⁻¹' S := rfl
-    rw [heq, ← Measure.map_apply hgm hS, map_unit_dot_E θ (sqNorm_zetaDir s hn θ ε)]
-  simp_rw [hsec]
-  simp
+    have h1 : stdGaussMat (Fin n) (Fin p) (g ⁻¹' S) = stdGauss (Fin (p - θ.supp.card)) S := by
+      rw [← Measure.map_apply hgm hS, map_unit_dot_E θ (sqNorm_zetaDir s hn θ ε)]
+    exact h1
+  exact (lintegral_congr hsec).trans (by simp)
 
 /-- On `{‖Q_{S₀} Y‖ > 0}`, `X_Aᵀ Q_{S₀} Y = τ_x σ ‖Q_{S₀} Y‖ ζ_A` for `A` disjoint from `S₀`. -/
 lemma score_vec_eq (s : Scales) {n p : ℕ} (hn : 0 < n) (θ : Truth n p) (ω : Noise n p)
@@ -1790,7 +1788,7 @@ theorem weights_sum_uniform (s : Scales) (B : ℝ) {CR : ℝ} (hCR : 1 ≤ CR)
       tendsto_inv_atTop_zero.comp (hlogP_top.const_mul_atTop (Real.sqrt_pos.mpr pi_pos))
     exact ht.eventually (Iic_mem_nhds (by positivity))
   have hprob_V : ∀ᶠ n in atTop,
-      (stdLaw (p n - s0 n) {ζ | ε' <
+      (stdGauss (Fin (p n - s0 n)) {ζ | ε' <
         |expHalfSqSum (p n - s0 n) ζ / expHalfSqScale (p n - s0 n) - 1|}).toReal ≤ δ / 2 :=
     ((expHalfSqSum_ratio_tendsto hε').comp hP_top).eventually (Iic_mem_nhds (by positivity))
   have hev_lo : ∀ᶠ n : ℕ in atTop,
@@ -1969,9 +1967,10 @@ theorem weights_sum_uniform (s : Scales) (B : ℝ) {CR : ℝ} (hCR : 1 ≤ CR)
       ≤ noiseLaw n (p n) (zetaVec s hn θ ⁻¹' (Eu ∪ EV)) := measure_mono hsub
     _ ≤ ((noiseLaw n (p n)).map (zetaVec s hn θ)) (Eu ∪ EV) :=
         Measure.le_map_apply (measurable_zetaVec s hn θ).aemeasurable _
-    _ = stdLaw P (Eu ∪ EV) := by rw [zetaVec_law]
-    _ ≤ stdLaw P Eu + stdLaw P EV := measure_union_le Eu EV
-    _ = ENNReal.ofReal (stdLaw P Eu).toReal + ENNReal.ofReal (stdLaw P EV).toReal := by
+    _ = stdGauss (Fin P) (Eu ∪ EV) := by rw [zetaVec_law]
+    _ ≤ stdGauss (Fin P) Eu + stdGauss (Fin P) EV := measure_union_le Eu EV
+    _ = ENNReal.ofReal (stdGauss (Fin P) Eu).toReal +
+          ENNReal.ofReal (stdGauss (Fin P) EV).toReal := by
         rw [ENNReal.ofReal_toReal (measure_ne_top _ _),
           ENNReal.ofReal_toReal (measure_ne_top _ _)]
     _ ≤ ENNReal.ofReal (δ / 2) + ENNReal.ofReal (δ / 2) := by

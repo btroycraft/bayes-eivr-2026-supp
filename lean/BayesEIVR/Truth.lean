@@ -1,6 +1,5 @@
 import BayesEIVR.Criterion
-import Mathlib.Probability.Distributions.Gaussian.Real
-import Mathlib.MeasureTheory.Integral.Prod
+import BayesEIVR.StdGauss
 
 /-!
 # The data-generating law and its moments
@@ -76,8 +75,7 @@ abbrev Noise (n p : ℕ) := (Fin n → ℝ) × (Fin n → Fin p → ℝ)
 /-- The law of the noise: `ε ∼ N_n(0, I_n)`, the entries of `E` independent standard normals,
 and `ε` independent of `E` (`eq:data`). -/
 noncomputable def noiseLaw (n p : ℕ) : Measure (Noise n p) :=
-  (Measure.pi fun _ ↦ gaussianReal 0 1).prod
-    (Measure.pi fun _ ↦ Measure.pi fun _ ↦ gaussianReal 0 1)
+  (stdGauss (Fin n)).prod (stdGaussMat (Fin n) (Fin p))
 
 instance (n p : ℕ) : IsProbabilityMeasure (noiseLaw n p) := by
   unfold noiseLaw; infer_instance
@@ -96,68 +94,6 @@ noncomputable def E0 (θ : Truth n p) (f : Data n p → ℝ) : ℝ :=
   ∫ ω, f (s.data θ ω) ∂noiseLaw n p
 
 end Scales
-
-/-! ### Moments of products of independent coordinates -/
-
-section PiMoments
-
-variable {ι E : Type*} [Fintype ι] [DecidableEq ι] [MeasurableSpace E]
-
-/-- For coordinates of a product of probability measures,
-`∫ f(xᵢ) g(xⱼ) = ∫ f g` if `i = j` and `(∫ f)(∫ g)` otherwise. -/
-lemma integral_pi_mul (μ : Measure E) [IsProbabilityMeasure μ] (f g : E → ℝ) (i j : ι) :
-    ∫ x, f (x i) * g (x j) ∂Measure.pi (fun _ ↦ μ) =
-      if i = j then ∫ y, f y * g y ∂μ else (∫ y, f y ∂μ) * ∫ y, g y ∂μ := by
-  set F : ι → E → ℝ := fun k y ↦ (if k = i then f y else 1) * (if k = j then g y else 1)
-  have key : ∀ x : ι → E, f (x i) * g (x j) = ∏ k, F k (x k) := by
-    intro x
-    simp only [F, Finset.prod_mul_distrib, Finset.prod_ite_eq', Finset.mem_univ, ite_true]
-  simp_rw [key]
-  rw [integral_fintype_prod_eq_prod]
-  split_ifs with hij
-  · subst hij
-    rw [Finset.prod_eq_single i]
-    · simp [F]
-    · intro k _ hk; simp [F, hk]
-    · simp
-  · rw [Finset.prod_eq_mul i j hij]
-    · simp [F, hij, Ne.symm hij]
-    · intro k _ hk; simp [F, hk.1, hk.2]
-    · simp
-    · simp
-
-lemma integral_pi_eval (μ : Measure E) [IsProbabilityMeasure μ] (f : E → ℝ) (i : ι) :
-    ∫ x, f (x i) ∂Measure.pi (fun _ ↦ μ) = ∫ y, f y ∂μ := by
-  have := integral_pi_mul μ f (fun _ ↦ 1) i i
-  simpa using this
-
-end PiMoments
-
-/-- `E[ξ] = 0` for `ξ ∼ N(0, 1)`. -/
-lemma integral_id_std : ∫ x, x ∂gaussianReal 0 1 = 0 := integral_id_gaussianReal
-
-/-- `E[ξ²] = 1` for `ξ ∼ N(0, 1)`. -/
-lemma integral_mul_self_std : ∫ x, x * x ∂gaussianReal 0 1 = 1 := by
-  have := variance_id_gaussianReal (μ := 0) (v := 1)
-  rw [variance_eq_integral measurable_id.aemeasurable] at this
-  simpa [integral_id_gaussianReal, sq] using this
-
-/-- Coordinates of `N_m(0, I_m)`: `∫ xᵢ xⱼ = δᵢⱼ`. -/
-lemma integral_pi_std_mul {ι : Type*} [Fintype ι] [DecidableEq ι] (i j : ι) :
-    ∫ x, x i * x j ∂Measure.pi (fun _ : ι ↦ gaussianReal 0 1) = if i = j then 1 else 0 := by
-  have h := integral_pi_mul (gaussianReal 0 1) id id i j
-  simp only [id] at h
-  rw [h]
-  simp [integral_mul_self_std]
-
-/-- Coordinates of `N_m(0, I_m)` are centred. -/
-lemma integral_pi_std {ι : Type*} [Fintype ι] (i : ι) :
-    ∫ x, x i ∂Measure.pi (fun _ : ι ↦ gaussianReal 0 1) = 0 := by
-  classical
-  have h := integral_pi_eval (gaussianReal 0 1) id i
-  simp only [id] at h
-  rw [h]
-  exact integral_id_std
 
 /-! ### The noise coordinates -/
 
@@ -211,12 +147,10 @@ lemma memLp_noiseCoord (k : NIdx n p) : MemLp (noiseCoord k) 2 (noiseLaw n p) :=
   have hg : MemLp (id : ℝ → ℝ) 2 (gaussianReal 0 1) := memLp_id_gaussianReal' 2 (by norm_num)
   rcases k with i | ⟨i, j⟩
   · have hm : MeasurePreserving (fun ω : Noise n p ↦ ω.1 i) (noiseLaw n p) (gaussianReal 0 1) :=
-      (measurePreserving_eval (fun _ : Fin n ↦ gaussianReal 0 1) i).comp measurePreserving_fst
+      (measurePreserving_eval_stdGauss i).comp measurePreserving_fst
     exact hg.comp_measurePreserving hm
   · have hm : MeasurePreserving (fun ω : Noise n p ↦ ω.2 i j) (noiseLaw n p) (gaussianReal 0 1) :=
-      (measurePreserving_eval (fun _ : Fin p ↦ gaussianReal 0 1) j).comp
-        ((measurePreserving_eval (fun _ : Fin n ↦ Measure.pi fun _ : Fin p ↦ gaussianReal 0 1)
-          i).comp measurePreserving_snd)
+      (measurePreserving_eval_stdGaussMat i j).comp measurePreserving_snd
     exact hg.comp_measurePreserving hm
 
 /-! ### Affine forms in the noise -/

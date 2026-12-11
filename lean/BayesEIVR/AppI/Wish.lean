@@ -134,10 +134,10 @@ section SubmatrixHelpers
 variable {n P : ℕ}
 
 /-- Extracting the columns in `U` from an i.i.d. `N(0, 1)` matrix preserves the law
-`gaussMatLaw`. -/
+`stdGaussMat`. -/
 lemma measurePreserving_colSubmatrix (U : Finset (Fin P)) :
     MeasurePreserving (fun V : Matrix (Fin n) (Fin P) ℝ ↦ colSubmatrix V U)
-      (GaussConc.gaussMatLaw (Fin n) (Fin P)) (GaussConc.gaussMatLaw (Fin n) U) := by
+      (stdGaussMat (Fin n) (Fin P)) (stdGaussMat (Fin n) U) := by
   classical
   set pred : Fin n × Fin P → Prop := fun q ↦ q.2 ∈ U
   let eSub : {q : Fin n × Fin P // pred q} ≃ Fin n × U :=
@@ -145,12 +145,11 @@ lemma measurePreserving_colSubmatrix (U : Finset (Fin P)) :
       invFun := fun r ↦ ⟨(r.1, r.2.1), r.2.2⟩
       left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
       right_inv := fun ⟨_, ⟨_, _⟩⟩ ↦ rfl }
-  have h1 := GaussConc.measurePreserving_matUncurry (Fin n) (Fin P)
+  have h1 := measurePreserving_matUncurry (Fin n) (Fin P)
   have h2 := measurePreserving_piEquivPiSubtypeProd (fun _ : Fin n × Fin P ↦ gaussianReal 0 1) pred
   have h3 := MeasurePreserving.comp measurePreserving_fst h2
-  have h4 := measurePreserving_piCongrLeft (fun _ : Fin n × U ↦ gaussianReal 0 1) eSub
-  have h5 := (GaussConc.measurePreserving_matUncurry (Fin n) U).symm
-    (GaussConc.matUncurryEquiv (Fin n) U)
+  have h4 := measurePreserving_piCongrLeft_stdGauss eSub
+  have h5 := measurePreserving_matCurry (Fin n) U
   have hcomp := h5.comp (h4.comp (h3.comp h1))
   convert hcomp using 1
   ext V i j
@@ -207,8 +206,8 @@ lemma opNormSym_colSubmatrix_mono (V : Matrix (Fin n) (Fin P) ℝ) {U W : Finset
 `‖A‖_op ≤ √n (1 + a)` (`a ≥ 0`, `n ≥ 1`), then `‖Aᵀ A / n - I‖_op ≤ 2a + a²`. -/
 lemma opNormSym_wishart_le_of_sv {β : Type*} [Fintype β] [DecidableEq β]
     {n : ℕ} (hn : 0 < n) (A : Matrix (Fin n) β ℝ) {a : ℝ} (ha : 0 ≤ a)
-    (hup : GaussConc.matOpNorm A ≤ √(n : ℝ) * (1 + a))
-    (hlo : √(n : ℝ) * (1 - a) ≤ GaussConc.matSMin A) :
+    (hup : opNormRect A ≤ √(n : ℝ) * (1 + a))
+    (hlo : √(n : ℝ) * (1 - a) ≤ sMinRect A) :
     opNormSym ((1 / (n : ℝ)) • (Aᵀ * A) - 1) ≤ 2 * a + a ^ 2 := by
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   have hsn : 0 < √(n : ℝ) := Real.sqrt_pos.mpr hn'
@@ -222,13 +221,13 @@ lemma opNormSym_wishart_le_of_sv {β : Type*} [Fintype β] [DecidableEq β]
     ring
   rw [hq, abs_le]
   have hnorm_up : √(sqNorm (A *ᵥ u.1)) ≤ √(n : ℝ) * (1 + a) :=
-    (le_ciSup (GaussConc.bddAbove_matMulVec_unit A) u).trans hup
+    (sqrt_sqNorm_mulVec_le_opNormRect_of_unit A u.2).trans hup
   have hsq_up : sqNorm (A *ᵥ u.1) ≤ n * (1 + a) ^ 2 := by
     have h1 := pow_le_pow_left₀ (Real.sqrt_nonneg _) hnorm_up 2
     rw [Real.sq_sqrt (sqNorm_nonneg _), mul_pow, Real.sq_sqrt hn'.le] at h1
     exact h1
   have hnorm_lo : √(n : ℝ) * (1 - a) ≤ √(sqNorm (A *ᵥ u.1)) :=
-    hlo.trans (ciInf_le (GaussConc.bddBelow_matMulVec_unit A) u)
+    hlo.trans (sMinRect_le_sqrt_sqNorm_mulVec_of_unit A u.2)
   constructor
   · -- `-(2a + a²) ≤ ‖A u‖² / n - 1`
     rcases le_or_gt a 1 with ha1 | ha1
@@ -259,7 +258,7 @@ Status: proved. -/
 theorem sparse_wishart_ennreal (hG : GordonBounds) {n P k : ℕ} (hn : 0 < n) (hk : 1 ≤ k)
     (hkP : k ≤ P) {x : ℝ} (hx : 0 < x) :
     let y := wishartLevel P k x
-    GaussConc.gaussMatLaw (Fin n) (Fin P)
+    stdGaussMat (Fin n) (Fin P)
       {V | ∃ U : Finset (Fin P), U.card ≤ k ∧
         4 * (√(y / n) + y / n) <
           opNormSym ((1 / (n : ℝ)) • ((colSubmatrix V U)ᵀ * colSubmatrix V U) - 1)} ≤
@@ -328,17 +327,15 @@ theorem sparse_wishart_ennreal (hG : GordonBounds) {n P k : ℕ} (hn : 0 < n) (h
     exact hlt.trans_le (opNormSym_colSubmatrix_mono V hUW)
   -- Per-set probability bound for `|U| = k`
   have hbadU : ∀ U ∈ Finset.powersetCard k (Finset.univ : Finset (Fin P)),
-      GaussConc.gaussMatLaw (Fin n) (Fin P) (badU U) ≤
+      stdGaussMat (Fin n) (Fin P) (badU U) ≤
         ENNReal.ofReal (Real.exp (-x) / (P.choose k : ℝ)) := by
     intro U hU
     have hUcard : U.card = k := (Finset.mem_powersetCard.mp hU).2
     have hcard_eq : Fintype.card U = k := by rw [Fintype.card_coe, hUcard]
     set S₁ : Set (Matrix (Fin n) U ℝ) :=
-      {A | √(Fintype.card (Fin n) : ℝ) + √(Fintype.card U : ℝ) + √(2 * z) <
-        GaussConc.matOpNorm A}
+      {A | √(Fintype.card (Fin n) : ℝ) + √(Fintype.card U : ℝ) + √(2 * z) < opNormRect A}
     set S₂ : Set (Matrix (Fin n) U ℝ) :=
-      {A | GaussConc.matSMin A <
-        √(Fintype.card (Fin n) : ℝ) - √(Fintype.card U : ℝ) - √(2 * z)}
+      {A | sMinRect A < √(Fintype.card (Fin n) : ℝ) - √(Fintype.card U : ℝ) - √(2 * z)}
     have hS₁m : MeasurableSet S₁ := measurableSet_lt measurable_const measurable_matOpNorm
     have hS₂m : MeasurableSet S₂ := measurableSet_lt measurable_matSMin measurable_const
     have hbad_sub : badU U ⊆ (fun V ↦ colSubmatrix V U) ⁻¹' (S₁ ∪ S₂) := by
@@ -346,11 +343,11 @@ theorem sparse_wishart_ennreal (hG : GordonBounds) {n P k : ℕ} (hn : 0 < n) (h
       by_contra hnot
       simp only [mem_preimage, mem_union, not_or, S₁, S₂, mem_ofPred_eq, not_lt,
         Fintype.card_fin, hcard_eq] at hnot
-      have hup : GaussConc.matOpNorm (colSubmatrix V U) ≤ √(n : ℝ) * (1 + a) := by
+      have hup : opNormRect (colSubmatrix V U) ≤ √(n : ℝ) * (1 + a) := by
         have e : √(n : ℝ) * (1 + a) = √(n : ℝ) + √(k : ℝ) + t := by
           rw [ha_def]; field_simp; ring
         rw [e]; exact hnot.1
-      have hlo : √(n : ℝ) * (1 - a) ≤ GaussConc.matSMin (colSubmatrix V U) := by
+      have hlo : √(n : ℝ) * (1 - a) ≤ sMinRect (colSubmatrix V U) := by
         have e : √(n : ℝ) * (1 - a) = √(n : ℝ) - √(k : ℝ) - t := by
           rw [ha_def]; field_simp; ring
         rw [e]; exact hnot.2
@@ -359,25 +356,25 @@ theorem sparse_wishart_ennreal (hG : GordonBounds) {n P k : ℕ} (hn : 0 < n) (h
           opNormSym ((1 / (n : ℝ)) • ((colSubmatrix V U)ᵀ * colSubmatrix V U) - 1) := hV
       linarith
     have hmp := measurePreserving_colSubmatrix (n := n) U
-    have h1 : (GaussConc.gaussMatLaw (Fin n) U S₁).toReal ≤ Real.exp (-z) :=
+    have h1 : (stdGaussMat (Fin n) U S₁).toReal ≤ Real.exp (-z) :=
       gaussMat_opNorm_tail_fintype hG (Fin n) U hz_pos.le
-    have h2 : (GaussConc.gaussMatLaw (Fin n) U S₂).toReal ≤ Real.exp (-z) :=
+    have h2 : (stdGaussMat (Fin n) U S₂).toReal ≤ Real.exp (-z) :=
       gaussMat_sMin_tail_fintype hG (Fin n) U (by omega) hz_pos.le
-    have h1e : GaussConc.gaussMatLaw (Fin n) U S₁ ≤ ENNReal.ofReal (Real.exp (-z)) := by
+    have h1e : stdGaussMat (Fin n) U S₁ ≤ ENNReal.ofReal (Real.exp (-z)) := by
       rw [← ENNReal.ofReal_toReal (measure_ne_top _ _)]
       exact ENNReal.ofReal_le_ofReal h1
-    have h2e : GaussConc.gaussMatLaw (Fin n) U S₂ ≤ ENNReal.ofReal (Real.exp (-z)) := by
+    have h2e : stdGaussMat (Fin n) U S₂ ≤ ENNReal.ofReal (Real.exp (-z)) := by
       rw [← ENNReal.ofReal_toReal (measure_ne_top _ _)]
       exact ENNReal.ofReal_le_ofReal h2
     have hexp_eq : 2 * Real.exp (-z) = Real.exp (-x) / (P.choose k : ℝ) := by
       rw [hz_def, neg_add, Real.exp_add, Real.exp_neg, Real.exp_neg, Real.exp_log (by positivity)]
       field_simp
-    calc GaussConc.gaussMatLaw (Fin n) (Fin P) (badU U)
-        ≤ GaussConc.gaussMatLaw (Fin n) (Fin P) ((fun V ↦ colSubmatrix V U) ⁻¹' (S₁ ∪ S₂)) :=
+    calc stdGaussMat (Fin n) (Fin P) (badU U)
+        ≤ stdGaussMat (Fin n) (Fin P) ((fun V ↦ colSubmatrix V U) ⁻¹' (S₁ ∪ S₂)) :=
           measure_mono hbad_sub
-      _ = GaussConc.gaussMatLaw (Fin n) U (S₁ ∪ S₂) :=
+      _ = stdGaussMat (Fin n) U (S₁ ∪ S₂) :=
           hmp.measure_preimage (hS₁m.union hS₂m).nullMeasurableSet
-      _ ≤ GaussConc.gaussMatLaw (Fin n) U S₁ + GaussConc.gaussMatLaw (Fin n) U S₂ :=
+      _ ≤ stdGaussMat (Fin n) U S₁ + stdGaussMat (Fin n) U S₂ :=
           measure_union_le S₁ S₂
       _ ≤ ENNReal.ofReal (Real.exp (-z)) + ENNReal.ofReal (Real.exp (-z)) :=
           add_le_add h1e h2e
@@ -385,15 +382,15 @@ theorem sparse_wishart_ennreal (hG : GordonBounds) {n P k : ℕ} (hn : 0 < n) (h
           rw [← ENNReal.ofReal_add (Real.exp_pos _).le (Real.exp_pos _).le, two_mul]
       _ = ENNReal.ofReal (Real.exp (-x) / (P.choose k : ℝ)) := by rw [hexp_eq]
   -- Union bound over all `binom(P, k)` subsets of size `k`
-  calc GaussConc.gaussMatLaw (Fin n) (Fin P)
+  calc stdGaussMat (Fin n) (Fin P)
         {V | ∃ U : Finset (Fin P), U.card ≤ k ∧
           4 * (√(y / n) + y / n) <
             opNormSym ((1 / (n : ℝ)) • ((colSubmatrix V U)ᵀ * colSubmatrix V U) - 1)}
-      ≤ GaussConc.gaussMatLaw (Fin n) (Fin P)
+      ≤ stdGaussMat (Fin n) (Fin P)
           (⋃ U ∈ Finset.powersetCard k (Finset.univ : Finset (Fin P)), badU U) :=
         measure_mono hsub
     _ ≤ ∑ U ∈ Finset.powersetCard k (Finset.univ : Finset (Fin P)),
-          GaussConc.gaussMatLaw (Fin n) (Fin P) (badU U) :=
+          stdGaussMat (Fin n) (Fin P) (badU U) :=
         measure_biUnion_finset_le _ _
     _ ≤ ∑ _U ∈ Finset.powersetCard k (Finset.univ : Finset (Fin P)),
           ENNReal.ofReal (Real.exp (-x) / (P.choose k : ℝ)) :=
@@ -414,7 +411,7 @@ Status: proved. -/
 theorem sparse_wishart (hG : GordonBounds) {n P k : ℕ} (hn : 0 < n) (hk : 1 ≤ k) (hkP : k ≤ P)
     {x : ℝ} (hx : 0 < x) :
     let y := wishartLevel P k x
-    (GaussConc.gaussMatLaw (Fin n) (Fin P)
+    (stdGaussMat (Fin n) (Fin P)
       {V | ∃ U : Finset (Fin P), U.card ≤ k ∧
         4 * (√(y / n) + y / n) <
           opNormSym ((1 / (n : ℝ)) • ((colSubmatrix V U)ᵀ * colSubmatrix V U) - 1)}).toReal ≤

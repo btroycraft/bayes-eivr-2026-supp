@@ -36,7 +36,7 @@ open Complex
 /-- The characteristic function of a linear form under `N_m(0, I_m)`:
 `E exp(i ∑ᵢ cᵢ xᵢ) = exp(-∑ᵢ cᵢ²/2)`. -/
 lemma integral_cexp_pi {ι : Type*} [Fintype ι] (c : ι → ℝ) :
-    ∫ x, cexp ((∑ i, c i * x i : ℝ) * I) ∂Measure.pi (fun _ : ι ↦ gaussianReal 0 1) =
+    ∫ x, cexp ((∑ i, c i * x i : ℝ) * I) ∂stdGauss ι =
       cexp (-((∑ i, c i ^ 2 : ℝ) : ℂ) / 2) := by
   have h : ∀ x : ι → ℝ, cexp ((∑ i, c i * x i : ℝ) * I) = ∏ i, cexp ((c i * x i : ℝ) * I) := by
     intro x; rw [← Complex.exp_sum]; congr 1; push_cast; rw [Finset.sum_mul]
@@ -135,7 +135,7 @@ Status: proved. -/
 theorem map_orth_noise (W : Fin n → NIdx n p → ℝ)
     (hW : ∀ i i', ∑ k, W i k * W i' k = if i = i' then 1 else 0) :
     (noiseLaw n p).map (fun ω i ↦ ∑ k, W i k * noiseCoord k ω) =
-      Measure.pi fun _ ↦ gaussianReal 0 1 := by
+      stdGauss (Fin n) := by
   have hm : Measurable fun ω : Noise n p ↦ fun i ↦ ∑ k, W i k * noiseCoord k ω :=
     measurable_pi_iff.2 fun i ↦ measurable_lin (W i)
   rw [← charFun_eq_pi_iff]
@@ -204,8 +204,8 @@ theorem noiseLaw_chi_tail (hn : 0 < n) (W : Fin n → NIdx n p → ℝ)
         = noiseLaw n p ((fun ω i ↦ ∑ k, W i k * noiseCoord k ω) ⁻¹' A) := rfl
       _ ≤ (noiseLaw n p).map (fun ω i ↦ ∑ k, W i k * noiseCoord k ω) A :=
           Measure.le_map_apply hm.aemeasurable _
-      _ = (Measure.pi fun _ : Fin n ↦ gaussianReal 0 1) A := by rw [map_orth_noise W hW]
-      _ = ENNReal.ofReal ((Measure.pi fun _ : Fin n ↦ gaussianReal 0 1) A).toReal :=
+      _ = stdGauss (Fin n) A := by rw [map_orth_noise W hW]
+      _ = ENNReal.ofReal (stdGauss (Fin n) A).toReal :=
           (ENNReal.ofReal_toReal (measure_ne_top _ _)).symm
       _ ≤ ENNReal.ofReal (2 * Real.exp (-t)) := ENNReal.ofReal_le_ofReal (chiSq_two_sided hn ht)
 

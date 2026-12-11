@@ -9,7 +9,7 @@ import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 Paper: Appendix B, Lemma `appB:lem:tails`.
 
 `ζ ∼ N(0, w)` is the measure `gaussianReal 0 w` on `ℝ` (`w : ℝ≥0`, `w ≠ 0`), and `Q ∼ χ²_n` is
-`sqNorm` under the product `Measure.pi fun _ : Fin n ↦ gaussianReal 0 1` (so its upper tail is
+`sqNorm` under `stdGauss (Fin n)` (so its upper tail is
 `chiSqTail`). Probabilities are `(μ A).toReal`. The Gaussian bounds integrate the density
 (`P{ζ > t} = ∫₀^∞ φ(t + s) ds`, `(t + s)² ≥ t² + s²`, and the Mills ratio by
 `∫_t^∞ u e^{-u²/2} du = e^{-t²/2}`); the chi-square bounds of Laurent and Massart (2000, Lemma 1)
@@ -218,7 +218,7 @@ private lemma gauss_const {t : ℝ} (ht : t < 1 / 2) :
 
 Status: proved. -/
 theorem mgf_sqNorm_pi (n : ℕ) {t : ℝ} (ht : t < 1 / 2) :
-    mgf (fun z : Fin n → ℝ ↦ sqNorm z) (Measure.pi fun _ : Fin n ↦ gaussianReal 0 1) t =
+    mgf (fun z : Fin n → ℝ ↦ sqNorm z) (stdGauss (Fin n)) t =
       (1 - 2 * t) ^ (-(n : ℝ) / 2) := by
   unfold mgf
   have hprod : ∀ z : Fin n → ℝ, rexp (t * sqNorm z) = ∏ i, rexp (t * z i ^ 2) := by
@@ -253,7 +253,7 @@ private lemma subst_s {n : ℕ} (hn : 0 < n) {x : ℝ} (hx : 0 < x) :
 
 Status: proved. -/
 theorem chiSq_upper_tail {n : ℕ} (hn : 0 < n) {x : ℝ} (hx : 0 < x) :
-    ((Measure.pi fun _ : Fin n ↦ gaussianReal 0 1)
+    (stdGauss (Fin n)
       {z | 2 * √(n * x) + 2 * x < sqNorm z - n}).toReal ≤ rexp (-x) := by
   have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
   obtain ⟨hs, hx_eq, hnx⟩ := subst_s hn hx
@@ -296,12 +296,12 @@ Chernoff bound for the lower tail with `E e^{-λQ} = (1 + 2λ)^{-n/2}`,
 
 Status: proved. -/
 theorem chiSq_lower_tail {n : ℕ} (hn : 0 < n) {x : ℝ} (hx : 0 < x) :
-    ((Measure.pi fun _ : Fin n ↦ gaussianReal 0 1)
+    (stdGauss (Fin n)
       {z | 2 * √(n * x) < n - sqNorm z}).toReal ≤ rexp (-x) := by
   have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
   obtain ⟨hs, hx_eq, hnx⟩ := subst_s hn hx
   set s := √(x / n)
-  set μ := Measure.pi fun _ : Fin n ↦ gaussianReal 0 1
+  set μ := stdGauss (Fin n)
   have hsub : {z : Fin n → ℝ | 2 * √(n * x) < n - sqNorm z} ⊆
       {z | sqNorm z ≤ n - 2 * √(n * x)} := by
     intro z hz; simp only [mem_ofPred_eq] at hz ⊢; linarith
@@ -329,11 +329,11 @@ theorem chiSq_lower_tail {n : ℕ} (hn : 0 < n) {x : ℝ} (hx : 0 < x) :
 
 Status: proved. -/
 theorem chiSq_two_sided {n : ℕ} (hn : 0 < n) {x : ℝ} (hx : 0 < x) :
-    ((Measure.pi fun _ : Fin n ↦ gaussianReal 0 1)
+    (stdGauss (Fin n)
       {z | 2 * √(x / n) + 2 * x / n < |sqNorm z / n - 1|}).toReal ≤ 2 * rexp (-x) := by
   have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
   obtain ⟨hs, hx_eq, hnx⟩ := subst_s hn hx
-  set μ := Measure.pi fun _ : Fin n ↦ gaussianReal 0 1
+  set μ := stdGauss (Fin n)
   have hsub : {z : Fin n → ℝ | 2 * √(x / n) + 2 * x / n < |sqNorm z / n - 1|} ⊆
       {z | 2 * √(n * x) + 2 * x < sqNorm z - n} ∪ {z | 2 * √(n * x) < n - sqNorm z} := by
     intro z hz

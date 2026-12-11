@@ -688,8 +688,7 @@ open Complex
 /-- Linear transformation of `ε ∼ N_n(0, I_n)` by a matrix with orthonormal rows is
 `N_m(0, I_m)`. -/
 lemma orth_eps_map {m n : ℕ} (W : Matrix (Fin m) (Fin n) ℝ) (hW : W * Wᵀ = 1) :
-    (Measure.pi fun _ : Fin n ↦ gaussianReal 0 1).map (fun ε ↦ W *ᵥ ε) =
-      Measure.pi fun _ : Fin m ↦ gaussianReal 0 1 := by
+    (stdGauss (Fin n)).map (fun ε ↦ W *ᵥ ε) = stdGauss (Fin m) := by
   have hm : Measurable fun ε : Fin n → ℝ ↦ W *ᵥ ε :=
     measurable_pi_iff.2 fun i ↦ by
       simp only [mulVec, dotProduct]; fun_prop
@@ -762,7 +761,7 @@ lemma opNormRect_le_two_mul_sup' {ι κ : Type*} [Fintype ι] [Fintype κ]
 lemma noiseLaw_orth_mat_vec {m n p : ℕ} (W : Matrix (Fin m) (Fin n) ℝ) (hW : W * Wᵀ = 1)
     (A : Finset (Fin p)) {u : A → ℝ} (hu : sqNorm u = 1) :
     (noiseLaw n p).map (fun ω r ↦ ∑ i : Fin n, W r i * ∑ j : A, ω.2 i j * u j) =
-      Measure.pi fun _ : Fin m ↦ gaussianReal 0 1 := by
+      stdGauss (Fin m) := by
   let coeff : Fin m → NIdx n p → ℝ := fun r k ↦ match k with
     | .inl _ => 0
     | .inr q => if h : q.2 ∈ A then W r q.1 * u ⟨q.2, h⟩ else 0
@@ -1142,7 +1141,7 @@ lemma bad_clause1_k (s : Scales) {B CR : ℝ} (hCR : 0 < CR) {n p : ℕ} {θ : T
       have hu1 : sqNorm u = 1 := hnet.1 u hu
       let f : Noise n p → Fin m → ℝ :=
         fun ω r ↦ ∑ i : Fin n, Uᵀ r i * ∑ j : A, ω.2 i j * u j
-      have hmap : (noiseLaw n p).map f = Measure.pi fun _ : Fin m ↦ gaussianReal 0 1 := by
+      have hmap : (noiseLaw n p).map f = stdGauss (Fin m) := by
         refine noiseLaw_orth_mat_vec Uᵀ ?_ A hu1
         rw [transpose_transpose]; exact hU_orth
       have hquad : ∀ ω : Noise n p,
@@ -1185,8 +1184,8 @@ lemma bad_clause1_k (s : Scales) {B CR : ℝ} (hCR : 0 < CR) {n p : ℕ} {θ : T
       calc noiseLaw n p _
           = noiseLaw n p (f ⁻¹' Bset) := by rw [hpre]
         _ ≤ ((noiseLaw n p).map f) Bset := Measure.le_map_apply hfm.aemeasurable Bset
-        _ = (Measure.pi fun _ : Fin m ↦ gaussianReal 0 1) Bset := by rw [hmap]
-        _ = ENNReal.ofReal ((Measure.pi fun _ : Fin m ↦ gaussianReal 0 1) Bset).toReal :=
+        _ = stdGauss (Fin m) Bset := by rw [hmap]
+        _ = ENNReal.ofReal (stdGauss (Fin m) Bset).toReal :=
             (ENNReal.ofReal_toReal (measure_ne_top _ _)).symm
         _ ≤ ENNReal.ofReal (2 * Real.exp (-yLevel P k)) :=
             ENNReal.ofReal_le_ofReal (chiSq_two_sided hm hy)
@@ -1357,7 +1356,7 @@ lemma bad_clause2_k (s : Scales) {B CR : ℝ} (hCR : 0 < CR) {n p : ℕ} {θ : T
       intro u hu
       let f : Noise n p → Fin s0 → ℝ :=
         fun ω r ↦ ∑ i : Fin n, W0 r i * ∑ j : A, ω.2 i j * u j
-      have hmap : (noiseLaw n p).map f = Measure.pi fun _ : Fin s0 ↦ gaussianReal 0 1 :=
+      have hmap : (noiseLaw n p).map f = stdGauss (Fin s0) :=
         noiseLaw_orth_mat_vec W0 hW0 A (hnet.1 u hu)
       have hfm : Measurable f :=
         measurable_pi_iff.2 fun r ↦ by dsimp only [f]; fun_prop
@@ -1374,8 +1373,8 @@ lemma bad_clause2_k (s : Scales) {B CR : ℝ} (hCR : 0 < CR) {n p : ℕ} {θ : T
       calc noiseLaw n p {ω | 2 * (s0 : ℝ) + 3 * t < sqNorm (f ω)}
           ≤ noiseLaw n p (f ⁻¹' Bset) := measure_mono hsubB
         _ ≤ ((noiseLaw n p).map f) Bset := Measure.le_map_apply hfm.aemeasurable Bset
-        _ = (Measure.pi fun _ : Fin s0 ↦ gaussianReal 0 1) Bset := by rw [hmap]
-        _ = ENNReal.ofReal ((Measure.pi fun _ : Fin s0 ↦ gaussianReal 0 1) Bset).toReal :=
+        _ = stdGauss (Fin s0) Bset := by rw [hmap]
+        _ = ENNReal.ofReal (stdGauss (Fin s0) Bset).toReal :=
             (ENNReal.ofReal_toReal (measure_ne_top _ _)).symm
         _ ≤ ENNReal.ofReal (Real.exp (-t)) :=
             ENNReal.ofReal_le_ofReal (chiSq_upper_tail (by omega) ht)
@@ -1534,7 +1533,7 @@ lemma bad_clause3_k (s : Scales) {B CR : ℝ} (hCR : 0 < CR) {n p : ℕ} {θ : T
     -- Apply Tonelli (`Measure.prod_apply_symm`) integrating `E = ω.2` outside
     rw [hTeq, noiseLaw, Measure.prod_apply_symm hTmeas]
     have hsec : ∀ E : Fin n → Fin p → ℝ,
-        (Measure.pi fun _ : Fin n ↦ gaussianReal 0 1) ((fun ε ↦ (ε, E)) ⁻¹' Tset) ≤
+        stdGauss (Fin n) ((fun ε ↦ (ε, E)) ⁻¹' Tset) ≤
           ENNReal.ofReal (Real.exp (-tLevel P k)) := by
       intro E
       by_cases hdet : 0 < (M_of E).det
@@ -1607,24 +1606,25 @@ lemma bad_clause3_k (s : Scales) {B CR : ℝ} (hCR : 0 < CR) {n p : ℕ} {θ : T
               ← Real.sqrt_mul (Nat.cast_nonneg _)] at h1
             linarith
           linarith
-        calc (Measure.pi fun _ : Fin n ↦ gaussianReal 0 1) ((fun ε ↦ (ε, E)) ⁻¹' Tset)
-            ≤ (Measure.pi fun _ : Fin n ↦ gaussianReal 0 1) ((fun ε ↦ W *ᵥ ε) ⁻¹' Bset) :=
+        calc stdGauss (Fin n) ((fun ε ↦ (ε, E)) ⁻¹' Tset)
+            ≤ stdGauss (Fin n) ((fun ε ↦ W *ᵥ ε) ⁻¹' Bset) :=
               measure_mono hsubB
-          _ ≤ ((Measure.pi fun _ : Fin n ↦ gaussianReal 0 1).map (fun ε ↦ W *ᵥ ε)) Bset :=
+          _ ≤ ((stdGauss (Fin n)).map (fun ε ↦ W *ᵥ ε)) Bset :=
               Measure.le_map_apply hWm.aemeasurable Bset
-          _ = (Measure.pi fun _ : Fin k ↦ gaussianReal 0 1) Bset := by rw [orth_eps_map W hW]
-          _ = ENNReal.ofReal ((Measure.pi fun _ : Fin k ↦ gaussianReal 0 1) Bset).toReal :=
+          _ = stdGauss (Fin k) Bset := by rw [orth_eps_map W hW]
+          _ = ENNReal.ofReal (stdGauss (Fin k) Bset).toReal :=
               (ENNReal.ofReal_toReal (measure_ne_top _ _)).symm
           _ ≤ ENNReal.ofReal (Real.exp (-tLevel P k)) :=
               ENNReal.ofReal_le_ofReal (chiSq_upper_tail (by omega) ht)
       · have hempty : (fun ε ↦ (ε, E)) ⁻¹' Tset = ∅ := by
           ext ε; simp [Tset, hdet]
         rw [hempty, measure_empty]; exact bot_le
-    calc ∫⁻ E, (Measure.pi fun _ : Fin n ↦ gaussianReal 0 1) ((fun ε ↦ (ε, E)) ⁻¹' Tset)
-          ∂(Measure.pi fun _ ↦ Measure.pi fun _ ↦ gaussianReal 0 1)
-        ≤ ∫⁻ _, ENNReal.ofReal (Real.exp (-tLevel P k))
-          ∂(Measure.pi fun _ ↦ Measure.pi fun _ ↦ gaussianReal 0 1) := lintegral_mono hsec
-      _ = ENNReal.ofReal (Real.exp (-tLevel P k)) := by simp
+    have hmono : ∫⁻ E : Matrix (Fin n) (Fin p) ℝ,
+          stdGauss (Fin n) ((fun ε ↦ (ε, (E : Fin n → Fin p → ℝ))) ⁻¹' Tset)
+            ∂stdGaussMat (Fin n) (Fin p) ≤
+        ∫⁻ _, ENNReal.ofReal (Real.exp (-tLevel P k)) ∂stdGaussMat (Fin n) (Fin p) :=
+      lintegral_mono fun E ↦ hsec E
+    exact hmono.trans (by simp)
   calc noiseLaw n p _
       ≤ noiseLaw n p (⋃ A ∈ 𝒜, {ω | 0 < (Mmat (regX s θ ω) θ.supp A).det ∧
           let v := (Xcol (regX s θ ω) A)ᵀ *ᵥ ((1 - projMat θ.X0 θ.supp) *ᵥ ω.1)
@@ -1761,7 +1761,7 @@ theorem regEvent_compl_le (s : Scales) {B CR : ℝ} (hCR : 0 < CR) {n p : ℕ} {
       measurable_pi_iff.2 fun r ↦ by
         simp only [mulVec, dotProduct]; fun_prop
     have hfm : Measurable f := hfm0.comp measurable_fst
-    have hmap : (noiseLaw n p).map f = Measure.pi fun _ : Fin m ↦ gaussianReal 0 1 := by
+    have hmap : (noiseLaw n p).map f = stdGauss (Fin m) := by
       have h1 : f = (fun ε ↦ Uᵀ *ᵥ ε) ∘ Prod.fst := rfl
       rw [h1, ← Measure.map_map hfm0 measurable_fst,
         noiseLaw, Measure.map_fst_prod, measure_univ, one_smul]
@@ -1771,8 +1771,8 @@ theorem regEvent_compl_le (s : Scales) {B CR : ℝ} (hCR : 0 < CR) {n p : ℕ} {
     calc noiseLaw n p B4
         = noiseLaw n p (f ⁻¹' S4) := by rw [hpre]
       _ ≤ ((noiseLaw n p).map f) S4 := Measure.le_map_apply hfm.aemeasurable S4
-      _ = (Measure.pi fun _ : Fin m ↦ gaussianReal 0 1) S4 := by rw [hmap]
-      _ = ENNReal.ofReal ((Measure.pi fun _ : Fin m ↦ gaussianReal 0 1) S4).toReal :=
+      _ = stdGauss (Fin m) S4 := by rw [hmap]
+      _ = ENNReal.ofReal (stdGauss (Fin m) S4).toReal :=
           (ENNReal.ofReal_toReal (measure_ne_top _ _)).symm
       _ ≤ ENNReal.ofReal (2 * Real.exp (-Real.log (Real.exp 1 * P))) :=
           ENNReal.ofReal_le_ofReal (chiSq_two_sided hm hlogP)
@@ -1806,7 +1806,7 @@ theorem regEvent_compl_le (s : Scales) {B CR : ℝ} (hCR : 0 < CR) {n p : ℕ} {
       measurable_pi_iff.2 fun r ↦ by
         simp only [mulVec, dotProduct]; fun_prop
     have hfm : Measurable f := hfm0.comp measurable_fst
-    have hmap : (noiseLaw n p).map f = Measure.pi fun _ : Fin s0 ↦ gaussianReal 0 1 := by
+    have hmap : (noiseLaw n p).map f = stdGauss (Fin s0) := by
       have h1 : f = (fun ε ↦ W0 *ᵥ ε) ∘ Prod.fst := rfl
       rw [h1, ← Measure.map_map hfm0 measurable_fst,
         noiseLaw, Measure.map_fst_prod, measure_univ, one_smul]
@@ -1828,8 +1828,8 @@ theorem regEvent_compl_le (s : Scales) {B CR : ℝ} (hCR : 0 < CR) {n p : ℕ} {
     calc noiseLaw n p B5
         ≤ noiseLaw n p (f ⁻¹' S5) := measure_mono hsub5
       _ ≤ ((noiseLaw n p).map f) S5 := Measure.le_map_apply hfm.aemeasurable S5
-      _ = (Measure.pi fun _ : Fin s0 ↦ gaussianReal 0 1) S5 := by rw [hmap]
-      _ = ENNReal.ofReal ((Measure.pi fun _ : Fin s0 ↦ gaussianReal 0 1) S5).toReal :=
+      _ = stdGauss (Fin s0) S5 := by rw [hmap]
+      _ = ENNReal.ofReal (stdGauss (Fin s0) S5).toReal :=
           (ENNReal.ofReal_toReal (measure_ne_top _ _)).symm
       _ ≤ ENNReal.ofReal (Real.exp (-Real.log (Real.exp 1 * P))) :=
           ENNReal.ofReal_le_ofReal (chiSq_upper_tail (by omega) hlogP)
@@ -1852,9 +1852,9 @@ theorem regEvent_compl_le (s : Scales) {B CR : ℝ} (hCR : 0 < CR) {n p : ℕ} {
     calc noiseLaw n p B6
         ≤ noiseLaw n p (Prod.fst ⁻¹' S6) := measure_mono hsub6
       _ ≤ ((noiseLaw n p).map Prod.fst) S6 := Measure.le_map_apply measurable_fst.aemeasurable S6
-      _ = (Measure.pi fun _ : Fin n ↦ gaussianReal 0 1) S6 := by
+      _ = stdGauss (Fin n) S6 := by
           rw [noiseLaw, Measure.map_fst_prod, measure_univ, one_smul]
-      _ = ENNReal.ofReal ((Measure.pi fun _ : Fin n ↦ gaussianReal 0 1) S6).toReal :=
+      _ = ENNReal.ofReal (stdGauss (Fin n) S6).toReal :=
           (ENNReal.ofReal_toReal (measure_ne_top _ _)).symm
       _ ≤ ENNReal.ofReal (Real.exp (-((n : ℝ) / 10))) :=
           ENNReal.ofReal_le_ofReal (chiSq_upper_tail hn hn10)
@@ -1927,7 +1927,7 @@ theorem regEvent_compl_le (s : Scales) {B CR : ℝ} (hCR : 0 < CR) {n p : ℕ} {
       calc noiseLaw n p {ω | Real.sqrt (2 * CR * t7 / n) < |xiVec θ ω.1 j|}
           ≤ noiseLaw n p (Prod.fst ⁻¹' S7) := measure_mono hsub
         _ ≤ ((noiseLaw n p).map Prod.fst) S7 := Measure.le_map_apply measurable_fst.aemeasurable S7
-        _ = (Measure.pi fun _ : Fin n ↦ gaussianReal 0 1) S7 := by
+        _ = stdGauss (Fin n) S7 := by
             rw [noiseLaw, Measure.map_fst_prod, measure_univ, one_smul]
         _ ≤ ENNReal.ofReal (Real.exp (-t7)) := leakPi_lin_tail w ht7
     calc noiseLaw n p B7

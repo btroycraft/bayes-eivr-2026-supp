@@ -6,7 +6,7 @@ import BayesEIVR.AppE.DecompAux3
 Paper: Appendix E, Lemma `appE:lem:decomp`(b) and its proof.
 
 Notation: `μ_G = N(0, (1 + αω‖β⋆‖²) I_n)` is `decLawG` (the product of `n` copies of
-`N(0, 1 + αω‖β⋆‖²)`), `μ_Z = N(0, I_{S₀})` is `stdLaw` (the product of standard normals), and
+`N(0, 1 + αω‖β⋆‖²)`), `μ_Z = N(0, I_{S₀})` is `stdGauss` (the product of standard normals), and
 `F = decF` with `FFᵀ = Σ⋆`.
 
 Results.
@@ -32,10 +32,6 @@ open MeasureTheory ProbabilityTheory Matrix
 open scoped NNReal ENNReal
 
 namespace BayesEIVR
-
-/-- The standard Gaussian law `N(0, I)` on `ℝ^ι`. -/
-noncomputable abbrev stdLaw (ι : Type*) [Fintype ι] : Measure (ι → ℝ) :=
-  Measure.pi fun _ : ι ↦ gaussianReal 0 1
 
 namespace Scales
 
@@ -115,7 +111,7 @@ lemma measurable_uG : Measurable (s.uG θ (n := n) (p := p)) := by
 
 Status: proved. -/
 theorem map_decPhi :
-    (noiseLaw n p).map (s.decPhi θ) = (s.decLawG θ).prod (stdLaw (Fin n × θ.supp)) := by
+    (noiseLaw n p).map (s.decPhi θ) = (s.decLawG θ).prod (stdGauss (Fin n × θ.supp)) := by
   have h1 := map_orthRows_noise (s.decW θ) (s.decD θ) (s.decW_orth θ)
   have h2 := (measurePreserving_sumPiEquivProdPi
     (fun k : Fin n ⊕ (Fin n × θ.supp) ↦ gaussianReal 0 (s.decD θ k).toNNReal)).map_eq
@@ -123,7 +119,7 @@ theorem map_decPhi :
       (fun ω : Noise n p ↦ fun k ↦ ∑ m, s.decW θ k m * noiseCoord m ω) := rfl
   rw [e, ← Measure.map_map (MeasurableEquiv.sumPiEquivProdPi _).measurable
     (s.measurable_decPsi θ), h1, h2]
-  simp [decD, decLawG, stdLaw]
+  simp [decD, decLawG, stdGauss]
 
 lemma sqNorm_decA {g : Fin n → ℝ} (hg : g ≠ s.decM θ) : sqNorm (s.decA θ g) = 1 := by
   have hpos : 0 < sqNorm (g - s.decM θ) := by
@@ -134,8 +130,8 @@ lemma sqNorm_decA {g : Fin n → ℝ} (hg : g ≠ s.decM θ) : sqNorm (s.decA θ
 
 /-- For `g ≠ decM`, `hᵀa(g) ∼ N(0, I_{S₀})` under `h ∼ N(0, I)`. -/
 lemma map_decTsnd {g : Fin n → ℝ} (hg : g ≠ s.decM θ) :
-    (stdLaw (Fin n × θ.supp)).map (fun h j ↦ ∑ i, s.decA θ g i * h (i, j)) =
-      stdLaw θ.supp := by
+    (stdGauss (Fin n × θ.supp)).map (fun h j ↦ ∑ i, s.decA θ g i * h (i, j)) =
+      stdGauss θ.supp := by
   classical
   set a := s.decA θ g
   have ha := s.sqNorm_decA θ hg
@@ -157,7 +153,7 @@ lemma map_decTsnd {g : Fin n → ℝ} (hg : g ≠ s.decM θ) :
     simp only [W, Fintype.sum_prod_type, ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ,
       ite_true]
   rw [hform, map_orthRows_pi W (fun _ ↦ 1) hW]
-  simp [stdLaw]
+  simp [stdGauss]
 
 lemma decLawG_singleton (hn : 0 < n) : s.decLawG θ {s.decM θ} = 0 := by
   have hv : (s.decVar θ).toNNReal ≠ 0 := by
@@ -173,18 +169,18 @@ lemma decLawG_singleton (hn : 0 < n) : s.decLawG θ {s.decM θ} = 0 := by
 
 Status: proved. -/
 theorem map_decT (hn : 0 < n) :
-    ((s.decLawG θ).prod (stdLaw (Fin n × θ.supp))).map
+    ((s.decLawG θ).prod (stdGauss (Fin n × θ.supp))).map
         (fun x ↦ (x.1, fun j : θ.supp ↦ ∑ i, s.decA θ x.1 i * x.2 (i, j))) =
-      (s.decLawG θ).prod (stdLaw θ.supp) := by
+      (s.decLawG θ).prod (stdGauss θ.supp) := by
   symm
   refine Measure.prod_eq fun A B hA hB ↦ ?_
   rw [Measure.map_apply (s.measurable_decT θ) (hA.prod hB),
     Measure.prod_apply ((s.measurable_decT θ) (hA.prod hB))]
   have hae : ∀ᵐ g ∂(s.decLawG θ),
-      stdLaw (Fin n × θ.supp) (Prod.mk g ⁻¹'
+      stdGauss (Fin n × θ.supp) (Prod.mk g ⁻¹'
           ((fun x : (Fin n → ℝ) × (Fin n × θ.supp → ℝ) ↦
             (x.1, fun j : θ.supp ↦ ∑ i, s.decA θ x.1 i * x.2 (i, j))) ⁻¹' A ×ˢ B)) =
-        A.indicator (fun _ ↦ stdLaw θ.supp B) g := by
+        A.indicator (fun _ ↦ stdGauss θ.supp B) g := by
     have hnull : ∀ᵐ g ∂(s.decLawG θ), g ≠ s.decM θ := by
       rw [ae_iff]
       simpa using s.decLawG_singleton θ hn
@@ -211,8 +207,8 @@ theorem map_decT (hn : 0 < n) :
 
 Status: proved. -/
 theorem map_decRed (hn : 0 < n) :
-    ((s.decLawG θ).prod (stdLaw (Fin n × θ.supp))).map (s.decRed θ) =
-      (s.decLawG θ).prod ((stdLaw θ.supp).map (s.decF θ *ᵥ ·)) := by
+    ((s.decLawG θ).prod (stdGauss (Fin n × θ.supp))).map (s.decRed θ) =
+      (s.decLawG θ).prod ((stdGauss θ.supp).map (s.decF θ *ᵥ ·)) := by
   have e : s.decRed θ = Prod.map id (s.decF θ *ᵥ ·) ∘
       (fun x : (Fin n → ℝ) × (Fin n × θ.supp → ℝ) ↦
         (x.1, fun j : θ.supp ↦ ∑ i, s.decA θ x.1 i * x.2 (i, j))) := rfl
@@ -228,7 +224,7 @@ theorem map_decRed (hn : 0 < n) :
 Status: proved. -/
 theorem law_pair (hn : 0 < n) :
     (noiseLaw n p).map (fun ω ↦ (s.eStar θ ω, s.abold θ ω)) =
-      (s.decLawG θ).prod ((stdLaw θ.supp).map (s.decF θ *ᵥ ·)) := by
+      (s.decLawG θ).prod ((stdGauss θ.supp).map (s.decF θ *ᵥ ·)) := by
   have : (fun ω : Noise n p ↦ (s.eStar θ ω, s.abold θ ω)) = s.decRed θ ∘ s.decPhi θ := by
     funext ω; exact s.pair_eq_decRed θ ω
   rw [this, ← Measure.map_map (s.measurable_decRed θ) (s.measurable_decPhi θ), s.map_decPhi θ,
@@ -247,7 +243,7 @@ theorem law_eStar (hn : 0 < n) : (noiseLaw n p).map (s.eStar θ) = s.decLawG θ 
 
 Status: proved. -/
 theorem law_abold (hn : 0 < n) :
-    (noiseLaw n p).map (s.abold θ) = (stdLaw θ.supp).map (s.decF θ *ᵥ ·) := by
+    (noiseLaw n p).map (s.abold θ) = (stdGauss θ.supp).map (s.decF θ *ᵥ ·) := by
   have h := congrArg (Measure.map Prod.snd) (s.law_pair θ hn)
   rw [Measure.map_map measurable_snd (s.measurable_pair θ), Measure.map_snd_prod,
     measure_univ, one_smul] at h
@@ -311,7 +307,7 @@ theorem law_lin_xiG (hn : 0 < n) (y : θ.supp → ℝ) :
   rw [hpt, ← Measure.map_map hL (s.measurable_pair θ), s.law_pair θ hn,
     ← Measure.map_id (μ := s.decLawG θ), Measure.map_prod_map _ _ measurable_id
       (measurable_mulVec _), Measure.map_map hL (measurable_id.prodMap (measurable_mulVec _))]
-  have hprod : (s.decLawG θ).prod (stdLaw θ.supp) =
+  have hprod : (s.decLawG θ).prod (stdGauss θ.supp) =
       (Measure.pi fun k ↦ gaussianReal 0 (d k)).map
         (MeasurableEquiv.sumPiEquivProdPi fun _ : Fin n ⊕ θ.supp ↦ ℝ) := by
     rw [(measurePreserving_sumPiEquivProdPi (fun k ↦ gaussianReal 0 (d k))).map_eq]

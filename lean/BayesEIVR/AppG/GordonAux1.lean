@@ -1,9 +1,7 @@
 import BayesEIVR.AppA.Stats
+import BayesEIVR.StdGauss
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import Mathlib.Probability.Distributions.Gaussian.Real
-import Mathlib.MeasureTheory.Integral.Prod
-import Mathlib.MeasureTheory.Integral.Pi
 
 /-!
 # Stein's lemma and Gaussian interpolation
@@ -33,34 +31,11 @@ open scoped Topology
 
 namespace BayesEIVR.Gordon
 
-/-! ### Standard Gaussian product law and basic moments -/
-
-/-- The standard Gaussian product law `N(0, I_ι)` on `ι → ℝ`. -/
-noncomputable def stdGauss (ι : Type*) [Fintype ι] : Measure (ι → ℝ) :=
-  Measure.pi fun _ : ι ↦ gaussianReal 0 1
-
-instance stdGauss_isProbabilityMeasure (ι : Type*) [Fintype ι] :
-    IsProbabilityMeasure (stdGauss ι) := by
-  unfold stdGauss; infer_instance
+/-! ### Basic moments under `stdGauss` -/
 
 section Moments
 
 variable {ι : Type*} [Fintype ι]
-
-lemma memLp_coord_stdGauss (i : ι) : MemLp (fun x : ι → ℝ ↦ x i) 2 (stdGauss ι) := by
-  have hg : MemLp (id : ℝ → ℝ) 2 (gaussianReal 0 1) := memLp_id_gaussianReal' 2 (by norm_num)
-  exact hg.comp_measurePreserving (measurePreserving_eval (fun _ : ι ↦ gaussianReal 0 1) i)
-
-lemma integrable_coord_stdGauss (i : ι) : Integrable (fun x : ι → ℝ ↦ x i) (stdGauss ι) :=
-  (memLp_coord_stdGauss i).integrable (by norm_num)
-
-lemma integrable_abs_coord_stdGauss (i : ι) : Integrable (fun x : ι → ℝ ↦ |x i|) (stdGauss ι) :=
-  (integrable_coord_stdGauss i).abs
-
-lemma integrable_sq_coord_stdGauss (i : ι) :
-    Integrable (fun x : ι → ℝ ↦ x i ^ 2) (stdGauss ι) := by
-  have h := (memLp_coord_stdGauss i).integrable_mul (memLp_coord_stdGauss i)
-  exact h.congr (ae_of_all _ fun x ↦ by simp [sq])
 
 lemma integrable_sqNorm_stdGauss : Integrable (sqNorm : (ι → ℝ) → ℝ) (stdGauss ι) :=
   integrable_finsetSum Finset.univ fun i _ ↦ integrable_sq_coord_stdGauss i
@@ -84,38 +59,12 @@ lemma integrable_sqrt_sqNorm_stdGauss :
   rw [Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _)]
   exact sqrt_sqNorm_le_sum_abs x
 
-lemma integral_coord_mul_stdGauss [DecidableEq ι] (i j : ι) :
-    ∫ x, x i * x j ∂stdGauss ι = if i = j then 1 else 0 := by
-  unfold stdGauss
-  set F : ι → ℝ → ℝ := fun k y ↦ (if k = i then y else 1) * (if k = j then y else 1)
-  have key : ∀ x : ι → ℝ, x i * x j = ∏ k, F k (x k) := by
-    intro x
-    simp only [F, Finset.prod_mul_distrib, Finset.prod_ite_eq', Finset.mem_univ, ite_true]
-  simp_rw [key]
-  rw [integral_fintype_prod_eq_prod]
-  have h1 : ∫ y, y ∂gaussianReal 0 1 = 0 := integral_id_gaussianReal
-  have h2 : ∫ y, y * y ∂gaussianReal 0 1 = 1 := by
-    have := variance_id_gaussianReal (μ := 0) (v := 1)
-    rw [variance_eq_integral measurable_id.aemeasurable] at this
-    simpa [integral_id_gaussianReal, sq] using this
-  split_ifs with hij
-  · subst hij
-    rw [Finset.prod_eq_single i]
-    · simpa [F] using h2
-    · intro k _ hk; simp [F, hk]
-    · simp
-  · rw [Finset.prod_eq_mul i j hij]
-    · simp [F, hij, Ne.symm hij, h1]
-    · intro k _ hk; simp [F, hk.1, hk.2]
-    · simp
-    · simp
-
 lemma integral_sqNorm_stdGauss : ∫ x, sqNorm x ∂stdGauss ι = Fintype.card ι := by
   classical
   unfold sqNorm
   rw [integral_finsetSum Finset.univ fun i _ ↦ integrable_sq_coord_stdGauss i]
   have h : ∀ i : ι, ∫ x, x i ^ 2 ∂stdGauss ι = 1 := fun i ↦ by
-    simpa [sq] using integral_coord_mul_stdGauss i i
+    simpa [sq] using integral_pi_std_mul i i
   simp [h]
 
 lemma integral_lin_sq_stdGauss (w : ι → ℝ) :
@@ -131,7 +80,7 @@ lemma integral_lin_sq_stdGauss (w : ι → ℝ) :
   simp_rw [hpt]
   rw [integral_finsetSum Finset.univ fun i _ ↦ integrable_finsetSum Finset.univ fun j _ ↦ hint i j]
   simp_rw [integral_finsetSum Finset.univ fun j _ ↦ hint _ j, integral_const_mul,
-    integral_coord_mul_stdGauss]
+    integral_pi_std_mul]
   simp [sqNorm, sq]
 
 lemma integral_sub_mulVec_sq_stdGauss {α : Type*} (A : Matrix α ι ℝ) (i j : α) :
@@ -150,33 +99,7 @@ lemma integrable_abs_mulVec_stdGauss {α : Type*} (A : Matrix α ι ℝ) (i : α
 
 end Moments
 
-/-! ### Measure-preserving equivalences for `stdGauss` -/
-
-/-- Currying equivalence `(α × β → ℝ) ≃ᵐ (α → β → ℝ)`. -/
-def curryMeasurableEquiv (α β : Type*) : (α × β → ℝ) ≃ᵐ (α → β → ℝ) where
-  toEquiv := Equiv.curry α β ℝ
-  measurable_toFun :=
-    measurable_pi_iff.2 fun i ↦ measurable_pi_iff.2 fun j ↦ measurable_pi_apply (i, j)
-  measurable_invFun :=
-    measurable_pi_iff.2 fun p ↦ (measurable_pi_apply p.2).comp (measurable_pi_apply p.1)
-
-lemma measurePreserving_curry_stdGauss (α β : Type*) [Fintype α] [Fintype β] :
-    MeasurePreserving (curryMeasurableEquiv α β) (stdGauss (α × β))
-      (Measure.pi fun _ : α ↦ stdGauss β) := by
-  set e := curryMeasurableEquiv α β
-  refine MeasurePreserving.symm e.symm ?_
-  refine ⟨e.symm.measurable, (Measure.pi_eq fun s _ ↦ ?_).symm⟩
-  have hpre : e.symm ⁻¹' (univ.pi s) = univ.pi fun i ↦ univ.pi fun j ↦ s (i, j) := by
-    ext M
-    simp [e, curryMeasurableEquiv, Set.mem_pi, Prod.forall]
-  rw [e.symm.map_apply, hpre, Measure.pi_pi]
-  simp_rw [stdGauss, Measure.pi_pi]
-  exact (Fintype.prod_prod_type fun p : α × β ↦ gaussianReal 0 1 (s p)).symm
-
-lemma measurePreserving_sum_stdGauss (α β : Type*) [Fintype α] [Fintype β] :
-    MeasurePreserving (MeasurableEquiv.sumPiEquivProdPi (fun _ : α ⊕ β ↦ ℝ))
-      (stdGauss (α ⊕ β)) ((stdGauss α).prod (stdGauss β)) :=
-  measurePreserving_sumPiEquivProdPi (fun _ : α ⊕ β ↦ gaussianReal 0 1)
+/-! ### Splitting a single coordinate out of `stdGauss` -/
 
 /-- Splitting a single coordinate `k` out of `κ → ℝ`. -/
 def splitAtMeasurableEquiv {κ : Type*} [DecidableEq κ] (k : κ) :

@@ -1,4 +1,5 @@
 import BayesEIVR.Model
+import BayesEIVR.StdGauss
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 import Mathlib.MeasureTheory.Integral.Pi
@@ -74,8 +75,7 @@ private lemma integrable_gaussDens : Integrable (gaussDens : (ι → ℝ) → �
 
 /-- The product of standard normal laws has the standard Gaussian density. -/
 private lemma pi_gaussianReal_eq :
-    Measure.pi (fun _ : ι ↦ gaussianReal 0 1) =
-      volume.withDensity (fun z ↦ ENNReal.ofReal (gaussDens z)) := by
+    stdGauss ι = volume.withDensity (fun z ↦ ENNReal.ofReal (gaussDens z)) := by
   refine Measure.pi_eq fun s hs ↦ ?_
   have hS : MeasurableSet (univ.pi s) := MeasurableSet.univ_pi hs
   rw [withDensity_apply _ hS, ← ofReal_integral_eq_lintegral_ofReal
@@ -100,7 +100,7 @@ private lemma pi_gaussianReal_eq :
 
 /-- The Gaussian probability of a measurable set as an integral of the density. -/
 private lemma pi_gaussianReal_toReal {A : Set (ι → ℝ)} (hA : MeasurableSet A) :
-    ((Measure.pi fun _ : ι ↦ gaussianReal 0 1) A).toReal = ∫ z in A, gaussDens z := by
+    (stdGauss ι A).toReal = ∫ z in A, gaussDens z := by
   rw [pi_gaussianReal_eq, withDensity_apply _ hA, ← ofReal_integral_eq_lintegral_ofReal
     integrable_gaussDens.integrableOn (ae_of_all _ gaussDens_nonneg),
     ENNReal.toReal_ofReal (setIntegral_nonneg hA fun z _ ↦ gaussDens_nonneg z)]
@@ -110,7 +110,7 @@ end Prelim
 /-- The chi-square upper tail `χ²_d(x) = P{χ²_d > x}`: the probability, under `d` independent
 standard normal coordinates, that the squared Euclidean norm exceeds `x` (Appendix A). -/
 noncomputable def chiSqTail (d : ℕ) (x : ℝ) : ℝ :=
-  ((Measure.pi fun _ : Fin d ↦ gaussianReal 0 1) {z | x < sqNorm z}).toReal
+  (stdGauss (Fin d) {z | x < sqNorm z}).toReal
 
 /-- `χ²_d(x) ≥ 0` (Appendix A).
 
@@ -140,11 +140,9 @@ private lemma measurableSet_lt_sqNorm (x : ℝ) : MeasurableSet {z : ι → ℝ 
   measurableSet_lt measurable_const continuous_sqNorm.measurable
 
 private lemma pi_gaussianReal_tail (x : ℝ) :
-    ((Measure.pi fun _ : ι ↦ gaussianReal 0 1) {z | x < sqNorm z}).toReal =
-      chiSqTail (Fintype.card ι) x := by
+    (stdGauss ι {z | x < sqNorm z}).toReal = chiSqTail (Fintype.card ι) x := by
   unfold chiSqTail
-  have h := measurePreserving_piCongrLeft (fun _ : ι ↦ gaussianReal 0 1)
-    (Fintype.equivFin ι).symm
+  have h := measurePreserving_piCongrLeft_stdGauss (Fintype.equivFin ι).symm
   rw [← h.measure_preimage (measurableSet_lt_sqNorm x).nullMeasurableSet]
   congr 2
   ext z

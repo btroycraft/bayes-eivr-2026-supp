@@ -30,7 +30,7 @@ open Complex
 /-- A linear form `∑ᵢ vᵢyᵢ` of `y ∼ N_m(0, I_m)` has law `N(0, ∑ᵢ vᵢ²)`.
 Used in the proof of Lemma `appD:lem:leak`. -/
 theorem leakPi_lin_map {m : ℕ} (v : Fin m → ℝ) :
-    (Measure.pi fun _ : Fin m ↦ gaussianReal 0 1).map (fun y ↦ ∑ i, v i * y i) =
+    (stdGauss (Fin m)).map (fun y ↦ ∑ i, v i * y i) =
       gaussianReal 0 (∑ i, v i ^ 2).toNNReal := by
   have hm : Measurable fun y : Fin m → ℝ ↦ ∑ i, v i * y i :=
     Finset.measurable_sum _ fun i _ ↦ (measurable_pi_apply i).const_mul _
@@ -51,7 +51,7 @@ theorem leakPi_lin_map {m : ℕ} (v : Fin m → ℝ) :
 /-- `P{|∑ᵢ vᵢyᵢ| > (2‖v‖²t)^{1/2}} ≤ e^{-t}` for `y ∼ N_m(0, I_m)` and `t > 0`.
 Used in the proof of Lemma `appD:lem:leak`. -/
 theorem leakPi_lin_tail {m : ℕ} (v : Fin m → ℝ) {t : ℝ} (ht : 0 < t) :
-    (Measure.pi fun _ : Fin m ↦ gaussianReal 0 1)
+    stdGauss (Fin m)
         {y | √(2 * (∑ i, v i ^ 2) * t) < |∑ i, v i * y i|} ≤ ENNReal.ofReal (Real.exp (-t)) := by
   have hm : Measurable fun y : Fin m → ℝ ↦ ∑ i, v i * y i :=
     Finset.measurable_sum _ fun i _ ↦ (measurable_pi_apply i).const_mul _
@@ -65,11 +65,11 @@ theorem leakPi_lin_tail {m : ℕ} (v : Fin m → ℝ) {t : ℝ} (ht : 0 < t) :
     have hw : (w : ℝ) = ∑ i, v i ^ 2 :=
       Real.coe_toNNReal _ (Finset.sum_nonneg fun i _ ↦ sq_nonneg _)
     have hw0 : w ≠ 0 := by intro h; apply h0; rw [← hw, h]; rfl
-    calc (Measure.pi fun _ : Fin m ↦ gaussianReal 0 1)
+    calc stdGauss (Fin m)
           {y | √(2 * (∑ i, v i ^ 2) * t) < |∑ i, v i * y i|}
-        = (Measure.pi fun _ : Fin m ↦ gaussianReal 0 1)
+        = stdGauss (Fin m)
             ((fun y ↦ ∑ i, v i * y i) ⁻¹' {ζ | √(2 * w * t) < |ζ|}) := by rw [hw]; rfl
-      _ ≤ ((Measure.pi fun _ : Fin m ↦ gaussianReal 0 1).map (fun y ↦ ∑ i, v i * y i))
+      _ ≤ ((stdGauss (Fin m)).map (fun y ↦ ∑ i, v i * y i))
             {ζ | √(2 * w * t) < |ζ|} := Measure.le_map_apply hm.aemeasurable _
       _ = gaussianReal 0 w {ζ | √(2 * w * t) < |ζ|} := by rw [leakPi_lin_map]
       _ = ENNReal.ofReal (gaussianReal 0 w {ζ | √(2 * w * t) < |ζ|}).toReal :=
@@ -91,7 +91,7 @@ Used in the proof of Lemma `appD:lem:leak`. -/
 theorem leakMapOrth {m : ℕ} (W : Fin m → NIdx n p → ℝ)
     (hW : ∀ i i', ∑ k, W i k * W i' k = if i = i' then 1 else 0) :
     (noiseLaw n p).map (fun ω i ↦ ∑ k, W i k * noiseCoord k ω) =
-      Measure.pi fun _ ↦ gaussianReal 0 1 := by
+      stdGauss (Fin m) := by
   have hm : Measurable fun ω : Noise n p ↦ fun i ↦ ∑ k, W i k * noiseCoord k ω :=
     measurable_pi_iff.2 fun i ↦ measurable_lin (W i)
   rw [← charFun_eq_pi_iff]
@@ -125,13 +125,13 @@ variable {n p : ℕ}
 /-- The law of the columns `l ≠ j` of `E`.
 Used in the proof of Lemma `appD:lem:leak`. -/
 noncomputable def leakLawR (n p : ℕ) (j : Fin p) : Measure (Fin n → {l : Fin p // l ≠ j} → ℝ) :=
-  Measure.pi fun _ ↦ Measure.pi fun _ ↦ gaussianReal 0 1
+  stdGaussMat (Fin n) {l : Fin p // l ≠ j}
 
 /-- The law of the column `j` of `E`, written on `{l // ¬ l ≠ j}`.
 Used in the proof of Lemma `appD:lem:leak`. -/
 noncomputable def leakLawC (n p : ℕ) (j : Fin p) :
     Measure (Fin n → {l : Fin p // ¬ l ≠ j} → ℝ) :=
-  Measure.pi fun _ ↦ Measure.pi fun _ ↦ gaussianReal 0 1
+  stdGaussMat (Fin n) {l : Fin p // ¬ l ≠ j}
 
 instance (j : Fin p) : IsProbabilityMeasure (leakLawR n p j) := by
   unfold leakLawR; infer_instance
@@ -150,27 +150,32 @@ def leakColSplit (j : Fin p) (ω : Noise n p) :
 Used in the proof of Lemma `appD:lem:leak`. -/
 theorem leakColSplit_mp (j : Fin p) :
     MeasurePreserving (leakColSplit (n := n) j) (noiseLaw n p)
-      (((Measure.pi fun _ : Fin n ↦ gaussianReal 0 1).prod (leakLawR n p j)).prod
-        (leakLawC n p j)) := by
+      (((stdGauss (Fin n)).prod (leakLawR n p j)).prod (leakLawC n p j)) := by
   have h1 : MeasurePreserving
-      (fun (E : Fin n → Fin p → ℝ) (i : Fin n) ↦
+      (fun (E : Matrix (Fin n) (Fin p) ℝ) (i : Fin n) ↦
         MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin p ↦ ℝ) (· ≠ j) (E i))
-      (Measure.pi fun _ : Fin n ↦ Measure.pi fun _ : Fin p ↦ gaussianReal 0 1)
-      (Measure.pi fun _ : Fin n ↦ (Measure.pi fun _ : {l : Fin p // l ≠ j} ↦ gaussianReal 0 1).prod
-        (Measure.pi fun _ : {l : Fin p // ¬ l ≠ j} ↦ gaussianReal 0 1)) :=
+      (stdGaussMat (Fin n) (Fin p))
+      (Measure.pi fun _ : Fin n ↦ (stdGauss {l : Fin p // l ≠ j}).prod
+        (stdGauss {l : Fin p // ¬ l ≠ j})) :=
     measurePreserving_pi _ _ fun _ ↦
       measurePreserving_piEquivPiSubtypeProd (fun _ : Fin p ↦ gaussianReal 0 1) (· ≠ j)
   have h2 := measurePreserving_arrowProdEquivProdArrow ({l : Fin p // l ≠ j} → ℝ)
     ({l : Fin p // ¬ l ≠ j} → ℝ) (Fin n)
-    (fun _ ↦ Measure.pi fun _ : {l : Fin p // l ≠ j} ↦ gaussianReal 0 1)
-    (fun _ ↦ Measure.pi fun _ : {l : Fin p // ¬ l ≠ j} ↦ gaussianReal 0 1)
-  have h3 := (MeasurePreserving.id (Measure.pi fun _ : Fin n ↦ gaussianReal 0 1)).prod (h2.comp h1)
-  have h4 := (measurePreserving_prodAssoc (Measure.pi fun _ : Fin n ↦ gaussianReal 0 1)
+    (fun _ ↦ stdGauss {l : Fin p // l ≠ j})
+    (fun _ ↦ stdGauss {l : Fin p // ¬ l ≠ j})
+  have h3 := (MeasurePreserving.id (stdGauss (Fin n))).prod (h2.comp h1)
+  have h4 := (measurePreserving_prodAssoc (stdGauss (Fin n))
     (leakLawR n p j) (leakLawC n p j)).symm MeasurableEquiv.prodAssoc
   have h5 := h4.comp h3
-  convert h5 using 1
-  · funext ω; rfl
-  · rfl
+  have hf : leakColSplit (n := n) j =
+      ⇑MeasurableEquiv.prodAssoc.symm ∘
+        Prod.map id (⇑(MeasurableEquiv.arrowProdEquivProdArrow
+          ({l : Fin p // l ≠ j} → ℝ) ({l : Fin p // ¬ l ≠ j} → ℝ) (Fin n)) ∘
+          fun (E : Matrix (Fin n) (Fin p) ℝ) (i : Fin n) ↦
+            MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin p ↦ ℝ) (· ≠ j) (E i)) := by
+    funext ω; rfl
+  rw [hf]
+  exact h5
 
 /-- The conditional Gaussian tail: for a measurable function `V` of `(ε, E_{·,-j})`,
 `P{|∑ᵢ Vᵢ E_{ij}| > (2‖V‖²t)^{1/2}} ≤ e^{-t}`, `t > 0`.
@@ -204,9 +209,9 @@ theorem leakCol_tail (j : Fin p)
       leakLawC n p j (Prod.mk x ⁻¹' T) ≤ ENNReal.ofReal (Real.exp (-t)) := by
     intro x
     have hev : MeasurePreserving (fun (c : Fin n → {l : Fin p // ¬ l ≠ j} → ℝ) (i : Fin n) ↦ c i u₀)
-        (leakLawC n p j) (Measure.pi fun _ : Fin n ↦ gaussianReal 0 1) :=
+        (leakLawC n p j) (stdGauss (Fin n)) :=
       measurePreserving_pi _ _ fun _ ↦
-        measurePreserving_eval (fun _ : {l : Fin p // ¬ l ≠ j} ↦ gaussianReal 0 1) u₀
+        measurePreserving_eval_stdGauss u₀
     have hS : MeasurableSet {y : Fin n → ℝ | √(2 * (∑ i, V x i ^ 2) * t) < |∑ i, V x i * y i|} :=
       measurableSet_lt measurable_const (by fun_prop)
     have e : Prod.mk x ⁻¹' T = (fun (c : Fin n → {l : Fin p // ¬ l ≠ j} → ℝ) (i : Fin n) ↦ c i u₀)
@@ -214,9 +219,9 @@ theorem leakCol_tail (j : Fin p)
     rw [e, hev.measure_preimage hS.nullMeasurableSet]
     exact leakPi_lin_tail (V x) ht
   calc ∫⁻ x, leakLawC n p j (Prod.mk x ⁻¹' T)
-        ∂(Measure.pi fun _ : Fin n ↦ gaussianReal 0 1).prod (leakLawR n p j)
+        ∂(stdGauss (Fin n)).prod (leakLawR n p j)
       ≤ ∫⁻ _, ENNReal.ofReal (Real.exp (-t))
-        ∂(Measure.pi fun _ : Fin n ↦ gaussianReal 0 1).prod (leakLawR n p j) :=
+        ∂(stdGauss (Fin n)).prod (leakLawR n p j) :=
         lintegral_mono hsec
     _ = ENNReal.ofReal (Real.exp (-t)) := by simp
 

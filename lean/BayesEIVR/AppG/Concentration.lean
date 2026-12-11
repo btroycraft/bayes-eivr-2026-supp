@@ -1,7 +1,6 @@
 import BayesEIVR.AppA.NestedAux1
 import BayesEIVR.AppB.Tails
-import BayesEIVR.Conditions
-import Mathlib.Analysis.Matrix.MeasurableSpace
+import BayesEIVR.MatrixNorms
 
 /-!
 # Gaussian concentration for Lipschitz functions and Gaussian norms
@@ -16,8 +15,8 @@ All declarations live in `BayesEIVR.GaussConc`.
 
 1. **Gaussian concentration for Lipschitz functions** (`gauss_lipschitz_integrable`,
    `gauss_lipschitz_mgf`, `gauss_lipschitz_upper_tail`, `gauss_lipschitz_lower_tail`,
-   `gauss_lipschitz_abs_tail`): for `z` distributed as `stdGaussLaw ι`
-   (`Measure.pi fun _ : ι ↦ gaussianReal 0 1` on `ι → ℝ`, specializing to `Fin N → ℝ`) and
+   `gauss_lipschitz_abs_tail`): for `z` distributed as `stdGauss ι`
+   (the product of `N(0, 1)` on `ι → ℝ`, specializing to `Fin N → ℝ`) and
    `F : (ι → ℝ) → ℝ` satisfying `|F x - F y| ≤ L * √(sqNorm (x - y))` (`L ≥ 0`), `F` is
    integrable, `E[exp(λ (F - E F))] ≤ exp(λ² L² / 2)` for every real `λ`, and for every
    `t ≥ 0`, both `P{F(z) - E F(z) > t}` and `P{F(z) - E F(z) < -t}` are at most
@@ -28,21 +27,19 @@ All declarations live in `BayesEIVR.GaussConc`.
 2. **Lemma `appG:lem:norms`(a)** (`gauss_vec_norm_tail`): for `z ∼ N_P(0, I_P)` and `x ≥ 0`,
    `P{√(sqNorm z) > √P + √(2x)} ≤ exp(-x)`, proved from `chiSq_upper_tail` (`appB:lem:tails`)
    as in the paper.
-3. **Concentration step for Lemma `appG:lem:norms`(b)** (`matOpNorm`, `matSMin`,
-   `matOpNorm_lipschitz`, `matSMin_lipschitz`, `gaussMat_opNorm_upper_tail`,
-   `gaussMat_sMin_lower_tail`, and `gaussMat_opNorm_mgf`, `gaussMat_sMin_mgf`): for an
-   `α × β` matrix `A` with independent `N(0, 1)` entries (`gaussMatLaw α β`), both
-   `‖A‖_op = sup_{‖u‖=1} √(sqNorm (A u))` (proved equal to `opNormRect A` and
-   `√(lamMax (Aᵀ * A))`) and `s_min(A) = inf_{‖u‖=1} √(sqNorm (A u))` (proved equal to
-   `√(lamMin (Aᵀ * A))`) are 1-Lipschitz in the Frobenius norm, hence integrable and
-   concentrated around their expectations with sub-Gaussian tails `exp(-t² / 2)`.
+3. **Concentration step for Lemma `appG:lem:norms`(b)** (`matOpNorm_lipschitz`,
+   `matSMin_lipschitz`, `gaussMat_opNorm_upper_tail`, `gaussMat_sMin_lower_tail`, and
+   `gaussMat_opNorm_mgf`, `gaussMat_sMin_mgf`): for an `α × β` matrix `A` with independent
+   `N(0, 1)` entries (`stdGaussMat α β`), both `opNormRect A` and `sMinRect A` are 1-Lipschitz
+   in the Frobenius norm, hence integrable and concentrated around their expectations with
+   sub-Gaussian tails `exp(-t² / 2)`.
 
 ## Departures
 
 * Gaussian concentration is proved for an arbitrary finite index type `ι` (specializing to
   `Fin N` and `α × β`) and allows `L = 0` (where `-t² / (2 * 0²) = 0` and `exp 0 = 1`).
 * `gauss_vec_norm_tail` holds for all `P : ℕ` (including `P = 0`) and `x ≥ 0`.
-* `matOpNorm` and `matSMin` are defined for arbitrary finite index types `α, β` (including
+* `opNormRect` and `sMinRect` are defined for arbitrary finite index types `α, β` (including
   empty ones, where both evaluate to `0`).
 -/
 
@@ -50,11 +47,7 @@ open MeasureTheory ProbabilityTheory Real Set Filter Topology Matrix
 
 namespace BayesEIVR.GaussConc
 
-/-! ### Product standard normal law and density bridge -/
-
-/-- Product standard normal law `N_ι(0, I)` on `ι → ℝ`. -/
-noncomputable abbrev stdGaussLaw (ι : Type*) [Fintype ι] : Measure (ι → ℝ) :=
-  Measure.pi fun _ : ι ↦ gaussianReal 0 1
+/-! ### Density bridge for `stdGauss` -/
 
 section DensityBridge
 
@@ -122,8 +115,8 @@ private lemma integrable_gaussDens : Integrable (gaussDens (ι := ι)) :=
   integrable_exp_neg_halfSqNorm.const_mul _
 
 /-- The product of standard normal laws equals Lebesgue measure weighted by `gaussDens`. -/
-private lemma stdGaussLaw_eq_withDensity :
-    stdGaussLaw ι = volume.withDensity (fun z ↦ ENNReal.ofReal (gaussDens z)) := by
+private lemma stdGauss_eq_withDensity :
+    stdGauss ι = volume.withDensity (fun z ↦ ENNReal.ofReal (gaussDens z)) := by
   refine Measure.pi_eq fun s hs ↦ ?_
   have hS : MeasurableSet (univ.pi s) := MeasurableSet.univ_pi hs
   rw [withDensity_apply _ hS, ← ofReal_integral_eq_lintegral_ofReal
@@ -146,13 +139,13 @@ private lemma stdGaussLaw_eq_withDensity :
   rw [hprod, volume_pi, integral_fintype_prod_eq_prod]
   simp_rw [integral_indicator (hs _)]
 
-private lemma integrable_stdGaussLaw_iff {f : (ι → ℝ) → ℝ} :
-    Integrable f (stdGaussLaw ι) ↔ Integrable (fun z ↦ f z * Real.exp (-halfSqNorm z)) := by
+private lemma integrable_stdGauss_iff {f : (ι → ℝ) → ℝ} :
+    Integrable f (stdGauss ι) ↔ Integrable (fun z ↦ f z * Real.exp (-halfSqNorm z)) := by
   have hm : Measurable fun z : ι → ℝ ↦ ENNReal.ofReal (gaussDens z) :=
     ENNReal.measurable_ofReal.comp continuous_gaussDens.measurable
   have hlt : ∀ᵐ z ∂(volume : Measure (ι → ℝ)), ENNReal.ofReal (gaussDens z) < ⊤ :=
     ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top
-  rw [stdGaussLaw_eq_withDensity, integrable_withDensity_iff hm hlt]
+  rw [stdGauss_eq_withDensity, integrable_withDensity_iff hm hlt]
   have hmul : (fun z ↦ f z * (ENNReal.ofReal (gaussDens z)).toReal) =
       fun z ↦ (gaussNormConst ι)⁻¹ * (f z * Real.exp (-halfSqNorm z)) := by
     ext z
@@ -161,14 +154,14 @@ private lemma integrable_stdGaussLaw_iff {f : (ι → ℝ) → ℝ} :
   rw [hmul, integrable_const_mul_iff
     (isUnit_iff_ne_zero.mpr (inv_ne_zero gaussNormConst_pos.ne'))]
 
-private lemma integral_stdGaussLaw_eq (f : (ι → ℝ) → ℝ) :
-    ∫ z, f z ∂stdGaussLaw ι =
+private lemma integral_stdGauss_eq (f : (ι → ℝ) → ℝ) :
+    ∫ z, f z ∂stdGauss ι =
       (∫ z, f z * Real.exp (-halfSqNorm z)) / gaussNormConst ι := by
   have hm : Measurable fun z : ι → ℝ ↦ ENNReal.ofReal (gaussDens z) :=
     ENNReal.measurable_ofReal.comp continuous_gaussDens.measurable
   have hlt : ∀ᵐ z ∂(volume : Measure (ι → ℝ)), ENNReal.ofReal (gaussDens z) < ⊤ :=
     ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top
-  rw [stdGaussLaw_eq_withDensity, integral_withDensity_eq_integral_toReal_smul hm hlt]
+  rw [stdGauss_eq_withDensity, integral_withDensity_eq_integral_toReal_smul hm hlt]
   have hpt : (fun z ↦ (ENNReal.ofReal (gaussDens z)).toReal • f z) =
       fun z ↦ (gaussNormConst ι)⁻¹ * (f z * Real.exp (-halfSqNorm z)) := by
     ext z
@@ -243,8 +236,8 @@ private lemma abs_le_of_euclid_lipschitz {F : (ι → ℝ) → ℝ} {L : ℝ}
 Status: proved. -/
 theorem gauss_lipschitz_integrable {F : (ι → ℝ) → ℝ} {L : ℝ} (hL : 0 ≤ L)
     (hLip : ∀ x y, |F x - F y| ≤ L * √(sqNorm (x - y))) :
-    Integrable F (stdGaussLaw ι) := by
-  rw [integrable_stdGaussLaw_iff]
+    Integrable F (stdGauss ι) := by
+  rw [integrable_stdGauss_iff]
   have hcont : Continuous F := continuous_of_euclid_lipschitz hL hLip
   refine (integrable_exp_mul_sqrt_sqNorm |F 0| L).mono'
     (by unfold halfSqNorm; fun_prop) (ae_of_all _ fun x ↦ ?_)
@@ -259,8 +252,8 @@ standard Gaussian law.
 Status: proved. -/
 theorem gauss_lipschitz_integrable_exp {F : (ι → ℝ) → ℝ} {L : ℝ} (hL : 0 ≤ L)
     (hLip : ∀ x y, |F x - F y| ≤ L * √(sqNorm (x - y))) (t : ℝ) :
-    Integrable (fun x ↦ Real.exp (t * F x)) (stdGaussLaw ι) := by
-  rw [integrable_stdGaussLaw_iff]
+    Integrable (fun x ↦ Real.exp (t * F x)) (stdGauss ι) := by
+  rw [integrable_stdGauss_iff]
   have hcont : Continuous F := continuous_of_euclid_lipschitz hL hLip
   refine (integrable_exp_mul_sqrt_sqNorm (|t| * |F 0|) (|t| * L)).mono'
     (by unfold halfSqNorm; fun_prop) (ae_of_all _ fun x ↦ ?_)
@@ -301,18 +294,18 @@ private lemma tendsto_lcInt_eball {g : (ι → ℝ) → ℝ}
 
 /-- As `n → ∞`, `lcMean` on `eball 0 (n + 1)` with potential `‖x‖² / 2` converges to the standard
 Gaussian expectation. -/
-private lemma tendsto_lcMean_eball {g : (ι → ℝ) → ℝ} (hg : Integrable g (stdGaussLaw ι)) :
+private lemma tendsto_lcMean_eball {g : (ι → ℝ) → ℝ} (hg : Integrable g (stdGauss ι)) :
     Tendsto (fun n : ℕ ↦ lcMean (eball (0 : ι → ℝ) (n + 1 : ℝ)) halfSqNorm g)
-      atTop (𝓝 (∫ x, g x ∂stdGaussLaw ι)) := by
+      atTop (𝓝 (∫ x, g x ∂stdGauss ι)) := by
   have hg' : Integrable fun x ↦ g x * Real.exp (-halfSqNorm x) :=
-    integrable_stdGaussLaw_iff.mp hg
+    integrable_stdGauss_iff.mp hg
   have hnum := tendsto_lcInt_eball hg'
   have hden : Tendsto (fun n : ℕ ↦ lcInt (eball (0 : ι → ℝ) (n + 1 : ℝ)) halfSqNorm (fun _ ↦ 1))
       atTop (𝓝 (gaussNormConst ι)) := by
     have h1 := tendsto_lcInt_eball (g := fun _ : ι → ℝ ↦ (1 : ℝ)) (by
       simpa using integrable_exp_neg_halfSqNorm (ι := ι))
     simpa [integral_exp_neg_halfSqNorm] using h1
-  rw [integral_stdGaussLaw_eq]
+  rw [integral_stdGauss_eq]
   exact hnum.div hden gaussNormConst_pos.ne'
 
 /-! ### Second derivative of the Gaussian potential -/
@@ -347,22 +340,22 @@ private lemma iteratedFDeriv_two_halfSqNorm (x h : ι → ℝ) :
 
 /-- Exponential-moment form of Gaussian concentration for Lipschitz functions
 (Tsirelson–Ibragimov–Sudakov / Borell; Vershynin 2012, Proposition 5.34): if `z` has law
-`stdGaussLaw ι` (`Measure.pi fun _ : ι ↦ gaussianReal 0 1`) and `F : (ι → ℝ) → ℝ` is
-`L`-Lipschitz for the Euclidean norm (`|F x - F y| ≤ L * √(sqNorm (x - y))`, `L ≥ 0`), then for
-every `t : ℝ`, `E[exp(t (F(z) - E F(z)))] ≤ exp(t² L² / 2)`. Proved by applying `BayesEIVR.lc_mgf`
+`stdGauss ι` and `F : (ι → ℝ) → ℝ` is `L`-Lipschitz for the Euclidean norm
+(`|F x - F y| ≤ L * √(sqNorm (x - y))`, `L ≥ 0`), then for every `t : ℝ`,
+`E[exp(t (F(z) - E F(z)))] ≤ exp(t² L² / 2)`. Proved by applying `BayesEIVR.lc_mgf`
 to `t F` on Euclidean balls of radius `n + 1` and letting `n → ∞`.
 
 Status: proved. -/
 theorem gauss_lipschitz_mgf {F : (ι → ℝ) → ℝ} {L : ℝ} (hL : 0 ≤ L)
     (hLip : ∀ x y, |F x - F y| ≤ L * √(sqNorm (x - y))) (t : ℝ) :
-    ∫ z, Real.exp (t * (F z - ∫ y, F y ∂stdGaussLaw ι)) ∂stdGaussLaw ι ≤
+    ∫ z, Real.exp (t * (F z - ∫ y, F y ∂stdGauss ι)) ∂stdGauss ι ≤
       Real.exp (t ^ 2 * L ^ 2 / 2) := by
   classical
   have hF : Continuous F := continuous_of_euclid_lipschitz hL hLip
-  have hIntF : Integrable F (stdGaussLaw ι) := gauss_lipschitz_integrable hL hLip
-  have hIntE : Integrable (fun x ↦ Real.exp (t * F x)) (stdGaussLaw ι) :=
+  have hIntF : Integrable F (stdGauss ι) := gauss_lipschitz_integrable hL hLip
+  have hIntE : Integrable (fun x ↦ Real.exp (t * F x)) (stdGauss ι) :=
     gauss_lipschitz_integrable_exp hL hLip t
-  set m : ℝ := ∫ y, F y ∂stdGaussLaw ι
+  set m : ℝ := ∫ y, F y ∂stdGauss ι
   -- Bound on each compact ball `eball 0 (n + 1)` via `lc_mgf`.
   have hball : ∀ n : ℕ,
       Real.exp (-t * lcMean (eball (0 : ι → ℝ) (n + 1 : ℝ)) halfSqNorm F) *
@@ -403,7 +396,7 @@ theorem gauss_lipschitz_mgf {F : (ι → ℝ) → ℝ} {L : ℝ} (hL : 0 ≤ L)
       atTop (𝓝 (Real.exp (-t * m))) :=
     (Real.continuous_exp.tendsto _).comp (hlimM.const_mul (-t))
   have hlimProd := hlimExp.mul hlimE
-  have hle : Real.exp (-t * m) * ∫ z, Real.exp (t * F z) ∂stdGaussLaw ι ≤
+  have hle : Real.exp (-t * m) * ∫ z, Real.exp (t * F z) ∂stdGauss ι ≤
       Real.exp (t ^ 2 * L ^ 2 / 2) :=
     le_of_tendsto hlimProd (Eventually.of_forall hball)
   have hrew : (fun z ↦ Real.exp (t * (F z - m))) =
@@ -419,28 +412,28 @@ Tsirelson–Ibragimov–Sudakov / Borell; Vershynin 2012, Proposition 5.34): for
 Status: proved. -/
 theorem gauss_lipschitz_upper_tail_ge {F : (ι → ℝ) → ℝ} {L : ℝ} (hL : 0 ≤ L)
     (hLip : ∀ x y, |F x - F y| ≤ L * √(sqNorm (x - y))) {t : ℝ} (ht : 0 ≤ t) :
-    (stdGaussLaw ι {z | t ≤ F z - ∫ y, F y ∂stdGaussLaw ι}).toReal ≤
+    (stdGauss ι {z | t ≤ F z - ∫ y, F y ∂stdGauss ι}).toReal ≤
       Real.exp (-t ^ 2 / (2 * L ^ 2)) := by
   rcases hL.eq_or_lt with rfl | hLpos
   · simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, div_zero,
       Real.exp_zero]
     exact ENNReal.toReal_le_of_le_ofReal zero_le_one (by rw [ENNReal.ofReal_one]; exact prob_le_one)
-  · set m : ℝ := ∫ y, F y ∂stdGaussLaw ι
+  · set m : ℝ := ∫ y, F y ∂stdGauss ι
     set s : ℝ := t / L ^ 2
     have hs : 0 ≤ s := by positivity
-    have hInt : Integrable (fun z ↦ Real.exp (s * (F z - m))) (stdGaussLaw ι) := by
+    have hInt : Integrable (fun z ↦ Real.exp (s * (F z - m))) (stdGauss ι) := by
       have hrew : (fun z ↦ Real.exp (s * (F z - m))) =
           fun z ↦ Real.exp (-s * m) * Real.exp (s * F z) := by
         ext z; rw [← Real.exp_add]; congr 1; ring
       rw [hrew]
       exact (gauss_lipschitz_integrable_exp hLpos.le hLip s).const_mul _
-    have hch := measure_ge_le_exp_mul_mgf (μ := stdGaussLaw ι) (X := fun z ↦ F z - m)
+    have hch := measure_ge_le_exp_mul_mgf (μ := stdGauss ι) (X := fun z ↦ F z - m)
       (t := s) t hs hInt
-    have hmgf : mgf (fun z ↦ F z - m) (stdGaussLaw ι) s ≤ Real.exp (s ^ 2 * L ^ 2 / 2) :=
+    have hmgf : mgf (fun z ↦ F z - m) (stdGauss ι) s ≤ Real.exp (s ^ 2 * L ^ 2 / 2) :=
       gauss_lipschitz_mgf hLpos.le hLip s
-    calc (stdGaussLaw ι {z | t ≤ F z - m}).toReal
-        = (stdGaussLaw ι).real {z | t ≤ F z - m} := rfl
-      _ ≤ Real.exp (-s * t) * mgf (fun z ↦ F z - m) (stdGaussLaw ι) s := hch
+    calc (stdGauss ι {z | t ≤ F z - m}).toReal
+        = (stdGauss ι).real {z | t ≤ F z - m} := rfl
+      _ ≤ Real.exp (-s * t) * mgf (fun z ↦ F z - m) (stdGauss ι) s := hch
       _ ≤ Real.exp (-s * t) * Real.exp (s ^ 2 * L ^ 2 / 2) :=
           mul_le_mul_of_nonneg_left hmgf (Real.exp_pos _).le
       _ = Real.exp (-t ^ 2 / (2 * L ^ 2)) := by
@@ -457,7 +450,7 @@ theorem gauss_lipschitz_upper_tail_ge {F : (ι → ℝ) → ℝ} {L : ℝ} (hL :
 Status: proved. -/
 theorem gauss_lipschitz_upper_tail {F : (ι → ℝ) → ℝ} {L : ℝ} (hL : 0 ≤ L)
     (hLip : ∀ x y, |F x - F y| ≤ L * √(sqNorm (x - y))) {t : ℝ} (ht : 0 ≤ t) :
-    (stdGaussLaw ι {z | t < F z - ∫ y, F y ∂stdGaussLaw ι}).toReal ≤
+    (stdGauss ι {z | t < F z - ∫ y, F y ∂stdGauss ι}).toReal ≤
       Real.exp (-t ^ 2 / (2 * L ^ 2)) := by
   refine le_trans ?_ (gauss_lipschitz_upper_tail_ge hL hLip ht)
   exact ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono fun z (hz : t < _) ↦ hz.le)
@@ -469,14 +462,14 @@ theorem gauss_lipschitz_upper_tail {F : (ι → ℝ) → ℝ} {L : ℝ} (hL : 0 
 Status: proved. -/
 theorem gauss_lipschitz_lower_tail {F : (ι → ℝ) → ℝ} {L : ℝ} (hL : 0 ≤ L)
     (hLip : ∀ x y, |F x - F y| ≤ L * √(sqNorm (x - y))) {t : ℝ} (ht : 0 ≤ t) :
-    (stdGaussLaw ι {z | F z - ∫ y, F y ∂stdGaussLaw ι < -t}).toReal ≤
+    (stdGauss ι {z | F z - ∫ y, F y ∂stdGauss ι < -t}).toReal ≤
       Real.exp (-t ^ 2 / (2 * L ^ 2)) := by
   have hLipNeg : ∀ x y, |(-F x) - (-F y)| ≤ L * √(sqNorm (x - y)) := fun x y ↦ by
     have : (-F x) - (-F y) = -(F x - F y) := by ring
     rw [this, abs_neg]
     exact hLip x y
-  have hset : {z : ι → ℝ | F z - ∫ y, F y ∂stdGaussLaw ι < -t} =
-      {z : ι → ℝ | t < (-F z) - ∫ y, (-F y) ∂stdGaussLaw ι} := by
+  have hset : {z : ι → ℝ | F z - ∫ y, F y ∂stdGauss ι < -t} =
+      {z : ι → ℝ | t < (-F z) - ∫ y, (-F y) ∂stdGauss ι} := by
     ext z
     simp only [mem_ofPred_eq, integral_neg]
     constructor <;> intro h <;> linarith
@@ -490,9 +483,9 @@ theorem gauss_lipschitz_lower_tail {F : (ι → ℝ) → ℝ} {L : ℝ} (hL : 0 
 Status: proved. -/
 theorem gauss_lipschitz_abs_tail {F : (ι → ℝ) → ℝ} {L : ℝ} (hL : 0 ≤ L)
     (hLip : ∀ x y, |F x - F y| ≤ L * √(sqNorm (x - y))) {t : ℝ} (ht : 0 ≤ t) :
-    (stdGaussLaw ι {z | t < |F z - ∫ y, F y ∂stdGaussLaw ι|}).toReal ≤
+    (stdGauss ι {z | t < |F z - ∫ y, F y ∂stdGauss ι|}).toReal ≤
       2 * Real.exp (-t ^ 2 / (2 * L ^ 2)) := by
-  set m : ℝ := ∫ y, F y ∂stdGaussLaw ι
+  set m : ℝ := ∫ y, F y ∂stdGauss ι
   have hsub : {z : ι → ℝ | t < |F z - m|} ⊆
       {z | t < F z - m} ∪ {z | F z - m < -t} := by
     intro z hz
@@ -500,11 +493,11 @@ theorem gauss_lipschitz_abs_tail {F : (ι → ℝ) → ℝ} {L : ℝ} (hL : 0 �
     rcases lt_abs.mp hz with h | h
     · left; exact h
     · right; linarith
-  calc (stdGaussLaw ι {z | t < |F z - m|}).toReal
-      ≤ (stdGaussLaw ι {z | t < F z - m} + stdGaussLaw ι {z | F z - m < -t}).toReal :=
+  calc (stdGauss ι {z | t < |F z - m|}).toReal
+      ≤ (stdGauss ι {z | t < F z - m} + stdGauss ι {z | F z - m < -t}).toReal :=
         ENNReal.toReal_mono (by finiteness) ((measure_mono hsub).trans (measure_union_le _ _))
-    _ = (stdGaussLaw ι {z | t < F z - m}).toReal +
-          (stdGaussLaw ι {z | F z - m < -t}).toReal :=
+    _ = (stdGauss ι {z | t < F z - m}).toReal +
+          (stdGauss ι {z | F z - m < -t}).toReal :=
         ENNReal.toReal_add (by finiteness) (by finiteness)
     _ ≤ Real.exp (-t ^ 2 / (2 * L ^ 2)) + Real.exp (-t ^ 2 / (2 * L ^ 2)) :=
         add_le_add (gauss_lipschitz_upper_tail hL hLip ht) (gauss_lipschitz_lower_tail hL hLip ht)
@@ -520,7 +513,7 @@ end DensityBridge
 
 Status: proved. -/
 theorem gauss_vec_norm_tail (P : ℕ) {x : ℝ} (hx : 0 ≤ x) :
-    (stdGaussLaw (Fin P) {z | √(P : ℝ) + √(2 * x) < √(sqNorm z)}).toReal ≤ Real.exp (-x) := by
+    (stdGauss (Fin P) {z | √(P : ℝ) + √(2 * x) < √(sqNorm z)}).toReal ≤ Real.exp (-x) := by
   rcases hx.eq_or_lt with rfl | hxpos
   · rw [neg_zero, Real.exp_zero]
     exact ENNReal.toReal_le_of_le_ofReal zero_le_one (by rw [ENNReal.ofReal_one]; exact prob_le_one)
@@ -563,15 +556,6 @@ variable {α β : Type*} [Fintype α] [Fintype β]
 /-- Squared Frobenius norm `‖A‖_F² = ∑ᵢ ∑ⱼ Aᵢⱼ²` of a matrix. -/
 def frobSqNorm (A : Matrix α β ℝ) : ℝ := ∑ i, ∑ j, A i j ^ 2
 
-/-- Operator norm `‖A‖_op = sup_{‖u‖ = 1} √(sqNorm (A u))` of a matrix (`0` if `β` is empty). -/
-noncomputable def matOpNorm (A : Matrix α β ℝ) : ℝ :=
-  ⨆ u : {u : β → ℝ // sqNorm u = 1}, √(sqNorm (A *ᵥ u.1))
-
-/-- Smallest singular value `s_min(A) = inf_{‖u‖ = 1} √(sqNorm (A u))` of a matrix
-(`0` if `β` is empty). -/
-noncomputable def matSMin (A : Matrix α β ℝ) : ℝ :=
-  ⨅ u : {u : β → ℝ // sqNorm u = 1}, √(sqNorm (A *ᵥ u.1))
-
 lemma frobSqNorm_nonneg (A : Matrix α β ℝ) : 0 ≤ frobSqNorm A :=
   Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
 
@@ -601,273 +585,35 @@ lemma sqrt_sqNorm_mulVec_le (A : Matrix α β ℝ) (u : β → ℝ) :
   rw [← Real.sqrt_mul (frobSqNorm_nonneg A)]
   exact Real.sqrt_le_sqrt (sqNorm_mulVec_le_frobSqNorm A u)
 
-lemma bddAbove_matMulVec_unit (A : Matrix α β ℝ) :
-    BddAbove (Set.range fun u : {u : β → ℝ // sqNorm u = 1} ↦ √(sqNorm (A *ᵥ u.1))) :=
-  ⟨√(frobSqNorm A), by
-    rintro _ ⟨u, rfl⟩
-    have := sqrt_sqNorm_mulVec_le A u.1
-    rwa [u.2, Real.sqrt_one, mul_one] at this⟩
+private lemma opNormRect_le_sqrt_frobSqNorm (A : Matrix α β ℝ) :
+    opNormRect A ≤ √(frobSqNorm A) := by
+  rw [opNormRect_eq_iSup_mulVec]
+  refine Real.iSup_le (fun u ↦ ?_) (Real.sqrt_nonneg _)
+  have := sqrt_sqNorm_mulVec_le A u.1
+  rwa [u.2, Real.sqrt_one, mul_one] at this
 
-lemma bddBelow_matMulVec_unit (A : Matrix α β ℝ) :
-    BddBelow (Set.range fun u : {u : β → ℝ // sqNorm u = 1} ↦ √(sqNorm (A *ᵥ u.1))) :=
-  ⟨0, by rintro _ ⟨u, rfl⟩; exact Real.sqrt_nonneg _⟩
-
-lemma matOpNorm_nonneg (A : Matrix α β ℝ) : 0 ≤ matOpNorm A :=
-  Real.iSup_nonneg fun _ ↦ Real.sqrt_nonneg _
-
-lemma matSMin_nonneg (A : Matrix α β ℝ) : 0 ≤ matSMin A :=
-  Real.iInf_nonneg fun _ ↦ Real.sqrt_nonneg _
-
-private lemma nonempty_unit_of_nonempty [Nonempty β] :
-    Nonempty {u : β → ℝ // sqNorm u = 1} := by
-  classical
-  obtain ⟨j⟩ := ‹Nonempty β›
-  exact ⟨⟨Pi.single j 1, by simp [sqNorm, Pi.single_apply]⟩⟩
-
-/-- `matOpNorm A` agrees with `opNormRect A = sup_{‖x‖ = ‖u‖ = 1} |xᵀ A u|`.
-
-Status: proved. -/
-theorem matOpNorm_eq_opNormRect (A : Matrix α β ℝ) : matOpNorm A = opNormRect A := by
-  rcases isEmpty_or_nonempty β with hβ | hβ
-  · have hu : IsEmpty {u : β → ℝ // sqNorm u = 1} :=
-      ⟨fun u ↦ by
-        have h0 : sqNorm u.1 = 0 := by simp [sqNorm]
-        linarith [u.2]⟩
-    unfold matOpNorm opNormRect
-    simp
-  rcases isEmpty_or_nonempty α with hα | hα
-  · have hx : IsEmpty {x : α → ℝ // sqNorm x = 1} :=
-      ⟨fun x ↦ by
-        have h0 : sqNorm x.1 = 0 := by simp [sqNorm]
-        linarith [x.2]⟩
-    have h0 : ∀ u : {u : β → ℝ // sqNorm u = 1}, √(sqNorm (A *ᵥ u.1)) = 0 := fun u ↦ by
-      simp [sqNorm]
-    unfold matOpNorm opNormRect
-    simp [h0]
-  have := nonempty_unit_of_nonempty (β := β)
-  refine le_antisymm ?_ ?_
-  · refine ciSup_le fun u ↦ ?_
-    by_cases hAu : A *ᵥ u.1 = 0
-    · rw [hAu, show sqNorm (0 : α → ℝ) = 0 by simp [sqNorm], Real.sqrt_zero]
-      exact opNormRect_nonneg A
-    · have hpos : 0 < sqNorm (A *ᵥ u.1) := sqNorm_pos hAu
-      set r := √(sqNorm (A *ᵥ u.1))
-      have hr : 0 < r := Real.sqrt_pos.mpr hpos
-      set x : α → ℝ := r⁻¹ • (A *ᵥ u.1)
-      have hx1 : sqNorm x = 1 := by
-        rw [sqNorm_smul, inv_pow, Real.sq_sqrt hpos.le, inv_mul_cancel₀ hpos.ne']
-      have hdot : x ⬝ᵥ (A *ᵥ u.1) = r := by
-        rw [smul_dotProduct, ← sqNorm_eq_dot, smul_eq_mul,
-          show sqNorm (A *ᵥ u.1) = r ^ 2 from (Real.sq_sqrt hpos.le).symm]
-        field_simp
-      have hle := abs_dot_le_opNormRect_of_unit A hx1 u.2
-      rwa [hdot, abs_of_pos hr] at hle
-  · refine opNormRect_le A (matOpNorm_nonneg A) fun x u hx hu ↦ ?_
-    calc |x ⬝ᵥ (A *ᵥ u)| ≤ √(sqNorm x) * √(sqNorm (A *ᵥ u)) := abs_dot_le x (A *ᵥ u)
-      _ = √(sqNorm (A *ᵥ u)) := by rw [hx, Real.sqrt_one, one_mul]
-      _ ≤ matOpNorm A := le_ciSup (bddAbove_matMulVec_unit A) ⟨u, hu⟩
-
-private lemma dot_transpose_mul_self (A : Matrix α β ℝ) (u : β → ℝ) :
-    u ⬝ᵥ ((Aᵀ * A) *ᵥ u) = sqNorm (A *ᵥ u) := by
-  rw [← mulVec_mulVec, dotProduct_mulVec, ← mulVec_transpose, transpose_transpose, sqNorm_eq_dot]
-
-/-- `matSMin A = √(lamMin (Aᵀ * A))`, matching the paper's `λ_min(AᵀA)^{1/2}`.
-
-Status: proved. -/
-theorem matSMin_eq_sqrt_lamMin (A : Matrix α β ℝ) :
-    matSMin A = √(lamMin (Aᵀ * A)) := by
-  rcases isEmpty_or_nonempty β with hβ | hβ
-  · have hu1 : IsEmpty {u : β → ℝ // sqNorm u = 1} :=
-      ⟨fun u ↦ by
-        have h0 : sqNorm u.1 = 0 := by simp [sqNorm]
-        linarith [u.2]⟩
-    have hu2 : IsEmpty {u : β → ℝ // u ≠ 0} :=
-      ⟨fun u ↦ u.2 (funext fun j ↦ isEmptyElim j)⟩
-    unfold matSMin lamMin
-    simp
-  have := nonempty_unit_of_nonempty (β := β)
-  refine le_antisymm ?_ ?_
-  · have hsq : matSMin A ^ 2 ≤ lamMin (Aᵀ * A) := by
-      refine le_lamMin fun u ↦ ?_
-      rw [dot_transpose_mul_self]
-      by_cases hu : u = 0
-      · subst hu; simp [sqNorm]
-      · have hpos : 0 < sqNorm u := sqNorm_pos hu
-        set r := √(sqNorm u)
-        have hr : 0 < r := Real.sqrt_pos.mpr hpos
-        set w : β → ℝ := r⁻¹ • u
-        have hw : sqNorm w = 1 := by
-          rw [sqNorm_smul, inv_pow, Real.sq_sqrt hpos.le, inv_mul_cancel₀ hpos.ne']
-        have h1 : matSMin A ≤ √(sqNorm (A *ᵥ w)) :=
-          ciInf_le (bddBelow_matMulVec_unit A) ⟨w, hw⟩
-        have h2 : matSMin A ^ 2 ≤ sqNorm (A *ᵥ w) := by
-          have := pow_le_pow_left₀ (matSMin_nonneg A) h1 2
-          rwa [Real.sq_sqrt (sqNorm_nonneg _)] at this
-        rw [mulVec_smul, sqNorm_smul, inv_pow, Real.sq_sqrt hpos.le] at h2
-        have := mul_le_mul_of_nonneg_right h2 hpos.le
-        rwa [mul_comm (sqNorm u)⁻¹, mul_assoc, inv_mul_cancel₀ hpos.ne', mul_one] at this
-    calc matSMin A = √(matSMin A ^ 2) := (Real.sqrt_sq (matSMin_nonneg A)).symm
-      _ ≤ √(lamMin (Aᵀ * A)) := Real.sqrt_le_sqrt hsq
-  · refine le_ciInf fun u ↦ ?_
-    have h1 := lamMin_mul_le_quad (Aᵀ * A) u.1
-    rw [u.2, mul_one, dot_transpose_mul_self] at h1
-    exact Real.sqrt_le_sqrt h1
-
-/-- `matOpNorm A = √(lamMax (Aᵀ * A))`.
-
-Status: proved. -/
-theorem matOpNorm_eq_sqrt_lamMax (A : Matrix α β ℝ) :
-    matOpNorm A = √(lamMax (Aᵀ * A)) := by
-  rcases isEmpty_or_nonempty β with hβ | hβ
-  · have hu1 : IsEmpty {u : β → ℝ // sqNorm u = 1} :=
-      ⟨fun u ↦ by
-        have h0 : sqNorm u.1 = 0 := by simp [sqNorm]
-        linarith [u.2]⟩
-    have hu2 : IsEmpty {u : β → ℝ // u ≠ 0} :=
-      ⟨fun u ↦ u.2 (funext fun j ↦ isEmptyElim j)⟩
-    unfold matOpNorm lamMax
-    simp
-  have := nonempty_unit_of_nonempty (β := β)
-  refine le_antisymm ?_ ?_
-  · refine ciSup_le fun u ↦ ?_
-    have h1 := quad_le_lamMax_mul (Aᵀ * A) u.1
-    rw [u.2, mul_one, dot_transpose_mul_self] at h1
-    exact Real.sqrt_le_sqrt h1
-  · have hsq : lamMax (Aᵀ * A) ≤ matOpNorm A ^ 2 := by
-      refine lamMax_le fun u ↦ ?_
-      rw [dot_transpose_mul_self]
-      by_cases hu : u = 0
-      · subst hu; simp [sqNorm]
-      · have hpos : 0 < sqNorm u := sqNorm_pos hu
-        set r := √(sqNorm u)
-        have hr : 0 < r := Real.sqrt_pos.mpr hpos
-        set w : β → ℝ := r⁻¹ • u
-        have hw : sqNorm w = 1 := by
-          rw [sqNorm_smul, inv_pow, Real.sq_sqrt hpos.le, inv_mul_cancel₀ hpos.ne']
-        have h1 : √(sqNorm (A *ᵥ w)) ≤ matOpNorm A :=
-          le_ciSup (bddAbove_matMulVec_unit A) ⟨w, hw⟩
-        have h2 : sqNorm (A *ᵥ w) ≤ matOpNorm A ^ 2 := by
-          have := pow_le_pow_left₀ (Real.sqrt_nonneg _) h1 2
-          rwa [Real.sq_sqrt (sqNorm_nonneg _)] at this
-        rw [mulVec_smul, sqNorm_smul, inv_pow, Real.sq_sqrt hpos.le] at h2
-        have := mul_le_mul_of_nonneg_right h2 hpos.le
-        rwa [mul_comm (sqNorm u)⁻¹, mul_assoc, inv_mul_cancel₀ hpos.ne', mul_one] at this
-    calc √(lamMax (Aᵀ * A)) ≤ √(matOpNorm A ^ 2) := Real.sqrt_le_sqrt hsq
-      _ = matOpNorm A := Real.sqrt_sq (matOpNorm_nonneg A)
-
-/-- The operator norm `matOpNorm` is 1-Lipschitz in the Frobenius norm.
+/-- The operator norm `opNormRect` is 1-Lipschitz in the Frobenius norm.
 
 Status: proved. -/
 theorem matOpNorm_lipschitz (A B : Matrix α β ℝ) :
-    |matOpNorm A - matOpNorm B| ≤ √(frobSqNorm (A - B)) := by
-  have hstep : ∀ X Y : Matrix α β ℝ, matOpNorm X ≤ matOpNorm Y + √(frobSqNorm (X - Y)) := by
-    intro X Y
-    rcases isEmpty_or_nonempty β with hβ | hβ
-    · have hu : IsEmpty {u : β → ℝ // sqNorm u = 1} :=
-        ⟨fun u ↦ by
-          have h0 : sqNorm u.1 = 0 := by simp [sqNorm]
-          linarith [u.2]⟩
-      unfold matOpNorm
-      simp [Real.sqrt_nonneg]
-    have := nonempty_unit_of_nonempty (β := β)
-    refine ciSup_le fun u ↦ ?_
-    have heq : X *ᵥ u.1 = Y *ᵥ u.1 + (X - Y) *ᵥ u.1 := by
-      rw [sub_mulVec, add_sub_cancel]
-    have htri := sqrt_sqNorm_add_le (Y *ᵥ u.1) ((X - Y) *ᵥ u.1)
-    rw [← heq] at htri
-    have h1 : √(sqNorm (Y *ᵥ u.1)) ≤ matOpNorm Y :=
-      le_ciSup (bddAbove_matMulVec_unit Y) u
-    have h2 : √(sqNorm ((X - Y) *ᵥ u.1)) ≤ √(frobSqNorm (X - Y)) := by
-      have := sqrt_sqNorm_mulVec_le (X - Y) u.1
-      rwa [u.2, Real.sqrt_one, mul_one] at this
-    linarith
-  rw [abs_le]
-  have h1 := hstep A B
-  have h2 := hstep B A
-  rw [frobSqNorm_sub_comm] at h2
-  constructor <;> linarith
+    |opNormRect A - opNormRect B| ≤ √(frobSqNorm (A - B)) :=
+  (abs_opNormRect_sub_le A B).trans (opNormRect_le_sqrt_frobSqNorm (A - B))
 
-/-- The smallest singular value `matSMin` is 1-Lipschitz in the Frobenius norm.
+/-- The smallest singular value `sMinRect` is 1-Lipschitz in the Frobenius norm.
 
 Status: proved. -/
 theorem matSMin_lipschitz (A B : Matrix α β ℝ) :
-    |matSMin A - matSMin B| ≤ √(frobSqNorm (A - B)) := by
-  have hstep : ∀ X Y : Matrix α β ℝ, matSMin X ≤ matSMin Y + √(frobSqNorm (X - Y)) := by
-    intro X Y
-    rcases isEmpty_or_nonempty β with hβ | hβ
-    · have hu : IsEmpty {u : β → ℝ // sqNorm u = 1} :=
-        ⟨fun u ↦ by
-          have h0 : sqNorm u.1 = 0 := by simp [sqNorm]
-          linarith [u.2]⟩
-      unfold matSMin
-      simp [Real.sqrt_nonneg]
-    have := nonempty_unit_of_nonempty (β := β)
-    have hle : matSMin X - √(frobSqNorm (X - Y)) ≤ matSMin Y := by
-      refine le_ciInf fun u ↦ ?_
-      have heq : X *ᵥ u.1 = Y *ᵥ u.1 + (X - Y) *ᵥ u.1 := by
-        rw [sub_mulVec, add_sub_cancel]
-      have htri := sqrt_sqNorm_add_le (Y *ᵥ u.1) ((X - Y) *ᵥ u.1)
-      rw [← heq] at htri
-      have h1 : matSMin X ≤ √(sqNorm (X *ᵥ u.1)) :=
-        ciInf_le (bddBelow_matMulVec_unit X) u
-      have h2 : √(sqNorm ((X - Y) *ᵥ u.1)) ≤ √(frobSqNorm (X - Y)) := by
-        have := sqrt_sqNorm_mulVec_le (X - Y) u.1
-        rwa [u.2, Real.sqrt_one, mul_one] at this
-      linarith
-    linarith
-  rw [abs_le]
-  have h1 := hstep A B
-  have h2 := hstep B A
-  rw [frobSqNorm_sub_comm] at h2
-  constructor <;> linarith
+    |sMinRect A - sMinRect B| ≤ √(frobSqNorm (A - B)) :=
+  (abs_sMinRect_sub_le A B).trans (opNormRect_le_sqrt_frobSqNorm (A - B))
 
-/-! ### Gaussian matrix law and concentration for matrix functionals -/
+/-! ### Concentration for matrix functionals under `stdGaussMat` -/
 
-/-- The law of an `α × β` matrix with independent `N(0, 1)` entries. -/
-noncomputable abbrev gaussMatLaw (α β : Type*) [Fintype α] [Fintype β] :
-    Measure (Matrix α β ℝ) :=
-  Measure.pi fun _ : α ↦ Measure.pi fun _ : β ↦ gaussianReal 0 1
-
-instance instIsProbabilityMeasureGaussMatLaw (α β : Type*) [Fintype α] [Fintype β] :
-    IsProbabilityMeasure (gaussMatLaw α β) :=
-  inferInstanceAs <|
-    IsProbabilityMeasure (Measure.pi fun _ : α ↦ Measure.pi fun _ : β ↦ gaussianReal 0 1)
-
-/-- Measurable equivalence flattening a matrix `Matrix α β ℝ` to a vector `(α × β) → ℝ`. -/
-def matUncurryEquiv (α β : Type*) : Matrix α β ℝ ≃ᵐ (α × β → ℝ) where
-  toFun := Function.uncurry
-  invFun := fun z i j ↦ z (i, j)
-  left_inv _ := rfl
-  right_inv _ := rfl
-  measurable_toFun :=
-    Measurable.of_eval fun p : α × β ↦ Matrix.measurable_apply (i := p.1) (j := p.2)
-  measurable_invFun := Matrix.measurable_iff.mpr fun i j ↦ measurable_pi_apply (i, j)
-
-/-- Flattening an i.i.d. `N(0, 1)` matrix preserves the product standard normal law. -/
-lemma measurePreserving_matUncurry (α β : Type*) [Fintype α] [Fintype β] :
-    MeasurePreserving (matUncurryEquiv α β) (gaussMatLaw α β) (stdGaussLaw (α × β)) := by
-  refine ⟨(matUncurryEquiv α β).measurable, ?_⟩
-  refine (Measure.pi_eq fun s hs ↦ ?_).symm
-  have hS : MeasurableSet (univ.pi s) := MeasurableSet.univ_pi hs
-  rw [Measure.map_apply (matUncurryEquiv α β).measurable hS]
-  have hpre : (matUncurryEquiv α β) ⁻¹' (univ.pi s) =
-      univ.pi fun i : α ↦ univ.pi fun j : β ↦ s (i, j) := by
-    ext A
-    simp only [mem_preimage]
-    exact ⟨fun h i _ j _ ↦ h (i, j) (mem_univ _), fun h p _ ↦ h p.1 (mem_univ _) p.2 (mem_univ _)⟩
-  rw [hpre]
-  change (Measure.pi fun _ : α ↦ Measure.pi fun _ : β ↦ gaussianReal 0 1)
-      (univ.pi fun i : α ↦ univ.pi fun j : β ↦ s (i, j)) = _
-  rw [Measure.pi_pi]
-  simp_rw [Measure.pi_pi]
-  rw [Fintype.prod_prod_type]
-
-/-- Integrability of a Frobenius-Lipschitz function under `gaussMatLaw α β`.
+/-- Integrability of a Frobenius-Lipschitz function under `stdGaussMat α β`.
 
 Status: proved. -/
 theorem gaussMat_lipschitz_integrable {F : Matrix α β ℝ → ℝ} {L : ℝ} (hL : 0 ≤ L)
     (hLip : ∀ A B, |F A - F B| ≤ L * √(frobSqNorm (A - B))) :
-    Integrable F (gaussMatLaw α β) := by
+    Integrable F (stdGaussMat α β) := by
   set e := matUncurryEquiv α β
   have hmp := measurePreserving_matUncurry α β
   have hLip' : ∀ x y : α × β → ℝ, |F (e.symm x) - F (e.symm y)| ≤ L * √(sqNorm (x - y)) := by
@@ -884,7 +630,7 @@ theorem gaussMat_lipschitz_integrable {F : Matrix α β ℝ → ℝ} {L : ℝ} (
 Status: proved. -/
 theorem gaussMat_lipschitz_mgf {F : Matrix α β ℝ → ℝ} {L : ℝ} (hL : 0 ≤ L)
     (hLip : ∀ A B, |F A - F B| ≤ L * √(frobSqNorm (A - B))) (t : ℝ) :
-    ∫ A, Real.exp (t * (F A - ∫ B, F B ∂gaussMatLaw α β)) ∂gaussMatLaw α β ≤
+    ∫ A, Real.exp (t * (F A - ∫ B, F B ∂stdGaussMat α β)) ∂stdGaussMat α β ≤
       Real.exp (t ^ 2 * L ^ 2 / 2) := by
   set e := matUncurryEquiv α β
   have hmp := measurePreserving_matUncurry α β
@@ -892,13 +638,13 @@ theorem gaussMat_lipschitz_mgf {F : Matrix α β ℝ → ℝ} {L : ℝ} (hL : 0 
   have hLipG : ∀ x y, |G x - G y| ≤ L * √(sqNorm (x - y)) := fun x y ↦ by
     have h := hLip (e.symm x) (e.symm y)
     rwa [frobSqNorm_eq_sqNorm_uncurry] at h
-  have hm : ∫ B, F B ∂gaussMatLaw α β = ∫ y, G y ∂stdGaussLaw (α × β) := by
+  have hm : ∫ B, F B ∂stdGaussMat α β = ∫ y, G y ∂stdGauss (α × β) := by
     rw [← hmp.integral_comp' (g := G)]
     rfl
   rw [hm]
-  have hI : ∫ A, Real.exp (t * (F A - ∫ y, G y ∂stdGaussLaw (α × β))) ∂gaussMatLaw α β =
-      ∫ x, Real.exp (t * (G x - ∫ y, G y ∂stdGaussLaw (α × β))) ∂stdGaussLaw (α × β) := by
-    rw [← hmp.integral_comp' (g := fun x ↦ Real.exp (t * (G x - ∫ y, G y ∂stdGaussLaw (α × β))))]
+  have hI : ∫ A, Real.exp (t * (F A - ∫ y, G y ∂stdGauss (α × β))) ∂stdGaussMat α β =
+      ∫ x, Real.exp (t * (G x - ∫ y, G y ∂stdGauss (α × β))) ∂stdGauss (α × β) := by
+    rw [← hmp.integral_comp' (g := fun x ↦ Real.exp (t * (G x - ∫ y, G y ∂stdGauss (α × β))))]
     rfl
   rw [hI]
   exact gauss_lipschitz_mgf hL hLipG t
@@ -908,7 +654,7 @@ theorem gaussMat_lipschitz_mgf {F : Matrix α β ℝ → ℝ} {L : ℝ} (hL : 0 
 Status: proved. -/
 theorem gaussMat_lipschitz_upper_tail {F : Matrix α β ℝ → ℝ} {L : ℝ} (hL : 0 ≤ L)
     (hLip : ∀ A B, |F A - F B| ≤ L * √(frobSqNorm (A - B))) {t : ℝ} (ht : 0 ≤ t) :
-    (gaussMatLaw α β {A | (∫ B, F B ∂gaussMatLaw α β) + t < F A}).toReal ≤
+    (stdGaussMat α β {A | (∫ B, F B ∂stdGaussMat α β) + t < F A}).toReal ≤
       Real.exp (-t ^ 2 / (2 * L ^ 2)) := by
   set e := matUncurryEquiv α β
   have hmp := measurePreserving_matUncurry α β
@@ -917,13 +663,13 @@ theorem gaussMat_lipschitz_upper_tail {F : Matrix α β ℝ → ℝ} {L : ℝ} (
     have h := hLip (e.symm x) (e.symm y)
     rwa [frobSqNorm_eq_sqNorm_uncurry] at h
   have hGcont : Continuous G := continuous_of_euclid_lipschitz hL hLipG
-  have hm : ∫ B, F B ∂gaussMatLaw α β = ∫ y, G y ∂stdGaussLaw (α × β) := by
+  have hm : ∫ B, F B ∂stdGaussMat α β = ∫ y, G y ∂stdGauss (α × β) := by
     rw [← hmp.integral_comp' (g := G)]
     rfl
-  set S : Set (α × β → ℝ) := {x | t < G x - ∫ y, G y ∂stdGaussLaw (α × β)}
+  set S : Set (α × β → ℝ) := {x | t < G x - ∫ y, G y ∂stdGauss (α × β)}
   have hSm : MeasurableSet S :=
     measurableSet_lt measurable_const (hGcont.measurable.sub measurable_const)
-  have hpre : {A : Matrix α β ℝ | (∫ B, F B ∂gaussMatLaw α β) + t < F A} = e ⁻¹' S := by
+  have hpre : {A : Matrix α β ℝ | (∫ B, F B ∂stdGaussMat α β) + t < F A} = e ⁻¹' S := by
     ext A
     simp only [mem_ofPred_eq, mem_preimage, S, hm, G, MeasurableEquiv.symm_apply_apply]
     constructor <;> intro h <;> linarith
@@ -935,7 +681,7 @@ theorem gaussMat_lipschitz_upper_tail {F : Matrix α β ℝ → ℝ} {L : ℝ} (
 Status: proved. -/
 theorem gaussMat_lipschitz_lower_tail {F : Matrix α β ℝ → ℝ} {L : ℝ} (hL : 0 ≤ L)
     (hLip : ∀ A B, |F A - F B| ≤ L * √(frobSqNorm (A - B))) {t : ℝ} (ht : 0 ≤ t) :
-    (gaussMatLaw α β {A | F A < (∫ B, F B ∂gaussMatLaw α β) - t}).toReal ≤
+    (stdGaussMat α β {A | F A < (∫ B, F B ∂stdGaussMat α β) - t}).toReal ≤
       Real.exp (-t ^ 2 / (2 * L ^ 2)) := by
   set e := matUncurryEquiv α β
   have hmp := measurePreserving_matUncurry α β
@@ -944,56 +690,56 @@ theorem gaussMat_lipschitz_lower_tail {F : Matrix α β ℝ → ℝ} {L : ℝ} (
     have h := hLip (e.symm x) (e.symm y)
     rwa [frobSqNorm_eq_sqNorm_uncurry] at h
   have hGcont : Continuous G := continuous_of_euclid_lipschitz hL hLipG
-  have hm : ∫ B, F B ∂gaussMatLaw α β = ∫ y, G y ∂stdGaussLaw (α × β) := by
+  have hm : ∫ B, F B ∂stdGaussMat α β = ∫ y, G y ∂stdGauss (α × β) := by
     rw [← hmp.integral_comp' (g := G)]
     rfl
-  set S : Set (α × β → ℝ) := {x | G x - ∫ y, G y ∂stdGaussLaw (α × β) < -t}
+  set S : Set (α × β → ℝ) := {x | G x - ∫ y, G y ∂stdGauss (α × β) < -t}
   have hSm : MeasurableSet S :=
     measurableSet_lt (hGcont.measurable.sub measurable_const) measurable_const
-  have hpre : {A : Matrix α β ℝ | F A < (∫ B, F B ∂gaussMatLaw α β) - t} = e ⁻¹' S := by
+  have hpre : {A : Matrix α β ℝ | F A < (∫ B, F B ∂stdGaussMat α β) - t} = e ⁻¹' S := by
     ext A
     simp only [mem_ofPred_eq, mem_preimage, S, hm, G, MeasurableEquiv.symm_apply_apply]
     constructor <;> intro h <;> linarith
   rw [hpre, hmp.measure_preimage hSm.nullMeasurableSet]
   exact gauss_lipschitz_lower_tail hL hLipG ht
 
-/-- Integrability of `‖A‖_op` under `gaussMatLaw α β` (concentration step of Lemma
+/-- Integrability of `‖A‖_op` under `stdGaussMat α β` (concentration step of Lemma
 `appG:lem:norms`(b)).
 
 Status: proved. -/
 theorem gaussMat_opNorm_integrable :
-    Integrable (matOpNorm (α := α) (β := β)) (gaussMatLaw α β) :=
+    Integrable (opNormRect (α := α) (β := β)) (stdGaussMat α β) :=
   gaussMat_lipschitz_integrable zero_le_one fun A B ↦ by
     simpa using matOpNorm_lipschitz A B
 
-/-- Integrability of `s_min(A)` under `gaussMatLaw α β` (concentration step of Lemma
+/-- Integrability of `s_min(A)` under `stdGaussMat α β` (concentration step of Lemma
 `appG:lem:norms`(b)).
 
 Status: proved. -/
 theorem gaussMat_sMin_integrable :
-    Integrable (matSMin (α := α) (β := β)) (gaussMatLaw α β) :=
+    Integrable (sMinRect (α := α) (β := β)) (stdGaussMat α β) :=
   gaussMat_lipschitz_integrable zero_le_one fun A B ↦ by
     simpa using matSMin_lipschitz A B
 
-/-- Exponential-moment bound for `‖A‖_op` under `gaussMatLaw α β` (concentration step of Lemma
+/-- Exponential-moment bound for `‖A‖_op` under `stdGaussMat α β` (concentration step of Lemma
 `appG:lem:norms`(b)): for all `t : ℝ`, `E[exp(t (‖A‖_op - E‖A‖_op))] ≤ exp(t² / 2)`.
 
 Status: proved. -/
 theorem gaussMat_opNorm_mgf (t : ℝ) :
-    ∫ A, Real.exp (t * (matOpNorm A - ∫ B, matOpNorm B ∂gaussMatLaw α β)) ∂gaussMatLaw α β ≤
+    ∫ A, Real.exp (t * (opNormRect A - ∫ B, opNormRect B ∂stdGaussMat α β)) ∂stdGaussMat α β ≤
       Real.exp (t ^ 2 / 2) := by
-  have h := gaussMat_lipschitz_mgf (α := α) (β := β) (F := matOpNorm) (L := 1)
+  have h := gaussMat_lipschitz_mgf (α := α) (β := β) (F := opNormRect) (L := 1)
     zero_le_one (fun A B ↦ by simpa using matOpNorm_lipschitz A B) t
   simpa using h
 
-/-- Exponential-moment bound for `s_min(A)` under `gaussMatLaw α β` (concentration step of Lemma
+/-- Exponential-moment bound for `s_min(A)` under `stdGaussMat α β` (concentration step of Lemma
 `appG:lem:norms`(b)): for all `t : ℝ`, `E[exp(t (s_min(A) - E s_min(A)))] ≤ exp(t² / 2)`.
 
 Status: proved. -/
 theorem gaussMat_sMin_mgf (t : ℝ) :
-    ∫ A, Real.exp (t * (matSMin A - ∫ B, matSMin B ∂gaussMatLaw α β)) ∂gaussMatLaw α β ≤
+    ∫ A, Real.exp (t * (sMinRect A - ∫ B, sMinRect B ∂stdGaussMat α β)) ∂stdGaussMat α β ≤
       Real.exp (t ^ 2 / 2) := by
-  have h := gaussMat_lipschitz_mgf (α := α) (β := β) (F := matSMin) (L := 1)
+  have h := gaussMat_lipschitz_mgf (α := α) (β := β) (F := sMinRect) (L := 1)
     zero_le_one (fun A B ↦ by simpa using matSMin_lipschitz A B) t
   simpa using h
 
@@ -1003,10 +749,10 @@ and every `t ≥ 0`, `P{‖A‖_op > E‖A‖_op + t} ≤ exp(-t² / 2)`.
 
 Status: proved. -/
 theorem gaussMat_opNorm_upper_tail {t : ℝ} (ht : 0 ≤ t) :
-    (gaussMatLaw α β
-      {A | (∫ B, matOpNorm B ∂gaussMatLaw α β) + t < matOpNorm A}).toReal ≤
+    (stdGaussMat α β
+      {A | (∫ B, opNormRect B ∂stdGaussMat α β) + t < opNormRect A}).toReal ≤
         Real.exp (-t ^ 2 / 2) := by
-  have h := gaussMat_lipschitz_upper_tail (α := α) (β := β) (F := matOpNorm) (L := 1)
+  have h := gaussMat_lipschitz_upper_tail (α := α) (β := β) (F := opNormRect) (L := 1)
     zero_le_one (fun A B ↦ by simpa using matOpNorm_lipschitz A B) ht
   simpa using h
 
@@ -1016,10 +762,10 @@ and every `t ≥ 0`, `P{s_min(A) < E s_min(A) - t} ≤ exp(-t² / 2)`.
 
 Status: proved. -/
 theorem gaussMat_sMin_lower_tail {t : ℝ} (ht : 0 ≤ t) :
-    (gaussMatLaw α β
-      {A | matSMin A < (∫ B, matSMin B ∂gaussMatLaw α β) - t}).toReal ≤
+    (stdGaussMat α β
+      {A | sMinRect A < (∫ B, sMinRect B ∂stdGaussMat α β) - t}).toReal ≤
         Real.exp (-t ^ 2 / 2) := by
-  have h := gaussMat_lipschitz_lower_tail (α := α) (β := β) (F := matSMin) (L := 1)
+  have h := gaussMat_lipschitz_lower_tail (α := α) (β := β) (F := sMinRect) (L := 1)
     zero_le_one (fun A B ↦ by simpa using matSMin_lipschitz A B) ht
   simpa using h
 
@@ -1029,8 +775,8 @@ theorem gaussMat_sMin_lower_tail {t : ℝ} (ht : 0 ≤ t) :
 
 Status: proved. -/
 theorem gaussMat_opNorm_upper_tail_of_mean_le {c t : ℝ}
-    (hc : ∫ B, matOpNorm B ∂gaussMatLaw α β ≤ c) (ht : 0 ≤ t) :
-    (gaussMatLaw α β {A | c + t < matOpNorm A}).toReal ≤ Real.exp (-t ^ 2 / 2) := by
+    (hc : ∫ B, opNormRect B ∂stdGaussMat α β ≤ c) (ht : 0 ≤ t) :
+    (stdGaussMat α β {A | c + t < opNormRect A}).toReal ≤ Real.exp (-t ^ 2 / 2) := by
   refine (ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono fun A hA ↦ ?_)).trans
     (gaussMat_opNorm_upper_tail (α := α) (β := β) ht)
   simp only [mem_ofPred_eq] at hA ⊢
@@ -1042,8 +788,8 @@ theorem gaussMat_opNorm_upper_tail_of_mean_le {c t : ℝ}
 
 Status: proved. -/
 theorem gaussMat_sMin_lower_tail_of_mean_ge {c t : ℝ}
-    (hc : c ≤ ∫ B, matSMin B ∂gaussMatLaw α β) (ht : 0 ≤ t) :
-    (gaussMatLaw α β {A | matSMin A < c - t}).toReal ≤ Real.exp (-t ^ 2 / 2) := by
+    (hc : c ≤ ∫ B, sMinRect B ∂stdGaussMat α β) (ht : 0 ≤ t) :
+    (stdGaussMat α β {A | sMinRect A < c - t}).toReal ≤ Real.exp (-t ^ 2 / 2) := by
   refine (ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono fun A hA ↦ ?_)).trans
     (gaussMat_sMin_lower_tail (α := α) (β := β) ht)
   simp only [mem_ofPred_eq] at hA ⊢

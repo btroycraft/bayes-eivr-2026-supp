@@ -20,7 +20,7 @@ global minimizer.
 
 * `designLawCols`, `designLaw`: the product i.i.d. `N(0, τ_x² σ²)` law on `Matrix (Fin n) ι ℝ`
   and `Matrix (Fin n) (Fin p) ℝ`.
-* `measurePreserving_scaleMat_design`: scaling `V ↦ (τ_x σ) • V` pushes `gaussMatLaw` to
+* `measurePreserving_scaleMat_design`: scaling `V ↦ (τ_x σ) • V` pushes `stdGaussMat` to
   `designLawCols`.
 * `designColSplit`, `designColMerge`, `measurePreserving_designColSplit`: splitting a design
   matrix into columns in `S` and columns outside `S` is measure preserving onto the product law.
@@ -73,13 +73,13 @@ noncomputable abbrev designLaw (s : Scales) (n p : ℕ) : Measure (Matrix (Fin n
 
 /-- Flattening preserves `iidMatLaw`. -/
 lemma measurePreserving_matUncurry_iid (n : ℕ) (ι : Type*) [Fintype ι] (v : ℝ≥0) :
-    MeasurePreserving (GaussConc.matUncurryEquiv (Fin n) ι) (iidMatLaw n ι v)
+    MeasurePreserving (matUncurryEquiv (Fin n) ι) (iidMatLaw n ι v)
       (Measure.pi fun _ : Fin n × ι ↦ gaussianReal 0 v) := by
-  refine ⟨(GaussConc.matUncurryEquiv (Fin n) ι).measurable, ?_⟩
+  refine ⟨(matUncurryEquiv (Fin n) ι).measurable, ?_⟩
   refine (Measure.pi_eq fun s hs ↦ ?_).symm
   have hS : MeasurableSet (univ.pi s) := MeasurableSet.univ_pi hs
-  rw [Measure.map_apply (GaussConc.matUncurryEquiv (Fin n) ι).measurable hS]
-  have hpre : (GaussConc.matUncurryEquiv (Fin n) ι) ⁻¹' (univ.pi s) =
+  rw [Measure.map_apply (matUncurryEquiv (Fin n) ι).measurable hS]
+  have hpre : (matUncurryEquiv (Fin n) ι) ⁻¹' (univ.pi s) =
       univ.pi fun i : Fin n ↦ univ.pi fun j : ι ↦ s (i, j) := by
     ext A
     simp only [mem_preimage]
@@ -116,17 +116,16 @@ lemma gaussianReal_map_mul_left (c : ℝ) :
 /-- Scaling an i.i.d. `N(0, 1)` matrix `V` by `c` gives `iidMatLaw n ι c²`. -/
 lemma measurePreserving_scaleMat (n : ℕ) (ι : Type*) [Fintype ι] (c : ℝ) :
     MeasurePreserving (fun V : Matrix (Fin n) ι ℝ ↦ c • V)
-      (GaussConc.gaussMatLaw (Fin n) ι) (iidMatLaw n ι ⟨c ^ 2, sq_nonneg c⟩) := by
+      (stdGaussMat (Fin n) ι) (iidMatLaw n ι ⟨c ^ 2, sq_nonneg c⟩) := by
   set v : ℝ≥0 := ⟨c ^ 2, sq_nonneg c⟩
   have : IsProbabilityMeasure (gaussianReal 0 v) := inferInstance
-  have h1 := GaussConc.measurePreserving_matUncurry (Fin n) ι
+  have h1 := measurePreserving_matUncurry (Fin n) ι
   have h2 : MeasurePreserving (fun z : Fin n × ι → ℝ ↦ fun q ↦ c * z q)
-      (Measure.pi fun _ : Fin n × ι ↦ gaussianReal 0 1)
+      (stdGauss (Fin n × ι))
       (Measure.pi fun _ : Fin n × ι ↦ gaussianReal 0 v) :=
     measurePreserving_pi _ _ fun _ ↦
       ⟨measurable_const.mul measurable_id, gaussianReal_map_mul_left c⟩
-  have h3 := (measurePreserving_matUncurry_iid n ι v).symm
-    (GaussConc.matUncurryEquiv (Fin n) ι)
+  have h3 := (measurePreserving_matUncurry_iid n ι v).symm (matUncurryEquiv (Fin n) ι)
   have hcomp := h3.comp (h2.comp h1)
   convert hcomp using 1
   ext V i j; rfl
@@ -134,7 +133,7 @@ lemma measurePreserving_scaleMat (n : ℕ) (ι : Type*) [Fintype ι] (c : ℝ) :
 /-- Scaling an i.i.d. `N(0, 1)` matrix `V` by `τ_x σ` gives `designLawCols s n ι`. -/
 lemma measurePreserving_scaleMat_design (s : Scales) (n : ℕ) (ι : Type*) [Fintype ι] :
     MeasurePreserving (fun V : Matrix (Fin n) ι ℝ ↦ (s.τx * s.σ) • V)
-      (GaussConc.gaussMatLaw (Fin n) ι) (designLawCols s n ι) :=
+      (stdGaussMat (Fin n) ι) (designLawCols s n ι) :=
   measurePreserving_scaleMat n ι (s.τx * s.σ)
 
 /-- Splitting a matrix `X ∈ ℝ^{n × p}` into columns in `S` and columns outside `S`. -/
@@ -213,18 +212,18 @@ lemma measurePreserving_designColSplit_iid {n p : ℕ} (S : Finset (Fin p)) (v :
   have h3a := measurePreserving_piCongrLeft (fun _ : Fin n × S ↦ gaussianReal 0 v) e1
   have h3b := measurePreserving_piCongrLeft
     (fun _ : Fin n × {j : Fin p // j ∉ S} ↦ gaussianReal 0 v) e2
-  have h4a := (measurePreserving_matUncurry_iid n S v).symm (GaussConc.matUncurryEquiv (Fin n) S)
+  have h4a := (measurePreserving_matUncurry_iid n S v).symm (matUncurryEquiv (Fin n) S)
   have h4b := (measurePreserving_matUncurry_iid n {j : Fin p // j ∉ S} v).symm
-    (GaussConc.matUncurryEquiv (Fin n) {j : Fin p // j ∉ S})
+    (matUncurryEquiv (Fin n) {j : Fin p // j ∉ S})
   have hcomp := ((h4a.comp h3a).prod (h4b.comp h3b)).comp (h2.comp h1)
   have hfn : (designColSplitEquiv (n := n) S : Matrix (Fin n) (Fin p) ℝ → _) =
       Prod.map
-        ((GaussConc.matUncurryEquiv (Fin n) S).symm ∘
+        ((matUncurryEquiv (Fin n) S).symm ∘
           MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ) e1)
-        ((GaussConc.matUncurryEquiv (Fin n) {j : Fin p // j ∉ S}).symm ∘
+        ((matUncurryEquiv (Fin n) {j : Fin p // j ∉ S}).symm ∘
           MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ) e2) ∘
         MeasurableEquiv.piEquivPiSubtypeProd (fun _ ↦ ℝ) pred ∘
-        GaussConc.matUncurryEquiv (Fin n) (Fin p) := by
+        matUncurryEquiv (Fin n) (Fin p) := by
     funext X
     refine Prod.ext (Matrix.ext fun i j ↦ ?_) (Matrix.ext fun i j ↦ ?_)
     · change X i j.1 =
