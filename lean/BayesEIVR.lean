@@ -50,3 +50,4 @@ import BayesEIVR.AppE.Decomp
 import BayesEIVR.AppE.Sum
 import BayesEIVR.AppG.Concentration
 import BayesEIVR.AppG.Gordon
+import BayesEIVR.AppR.Bench
