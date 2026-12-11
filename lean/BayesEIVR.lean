@@ -48,3 +48,4 @@ import BayesEIVR.AppD.Addsum
 import BayesEIVR.AppE.Count
 import BayesEIVR.AppE.Decomp
 import BayesEIVR.AppE.Sum
+import BayesEIVR.AppG.Concentration

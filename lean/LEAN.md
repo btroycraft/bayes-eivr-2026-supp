@@ -237,7 +237,9 @@ Status: **proved** (no `sorry` in the declaration or its dependencies), **partia
 | appE:lem:decomp | Gaussian part of the true-model fit | `eStar`, `zE`, `chiE`, `SigmaStar`, `ebold`, `rStar`, `abold`, `ellE`, `deltaE`, `xiG`, `uvec`, `uG`, `eventG`; `decomp_a`, `decomp_b` (laws via `IsCentGauss`, independence `IndepFun`), `law_lin_uG`, `eventG_compl_le`, `Problem.decomp_c` (explicit `decompC2`), `decomp_c_core` | proved |
 | appE:prop:sum | The omission part of the capped sum | `Problem.omission_sum` (`C = 183`; `a_n = e^{-√W/2}`, `b_n = a_n + osumRF`, chosen before the grouping, `ε`, `ε_add`), per-support bounds `OsumCtx.local_odds` (`appE:eq:local-odds`), `OsumCtx.rankfree`, `OsumCtx.evidence` (`appE:eq:evidence`), `OsumCtx.display`, `osum_EP_prob`, `osum_Rom_moment` (`appE:eq:om-fm`), asymptotics `osum_RF_tendsto`, `osum_ctc_facts`, `osum_margin_eventually` (`AppE/Sum.lean`, `SumAux1`-`SumAux18`) | proved |
 | appF:* (2) | Proof of the principal theorem | | todo |
-| appI:*, appG:lem:norms (7) | The Gaussian design | | todo |
+| appG:lem:norms(a) | Gaussian vector norm | `GaussConc.gauss_vec_norm_tail` (`AppG/Concentration.lean`) | proved |
+| appG:lem:norms(b) | Gaussian matrix norms | concentration step proved (`gaussMat_opNorm_upper_tail_of_mean_le`, `gaussMat_sMin_lower_tail_of_mean_ge`); Gordon's expectation bounds pending | todo |
+| appI:* (6) | The Gaussian design | | todo |
 | appR:* (2) | The regression benchmark | | todo |
 | prop:C2 | A primitive form of the omission rate | `Truth.betaMin`, `propC2C`, `prop_C2`; condition C2 and its uniform form: `C2At`, `C2unifAt`, `Problem.C2`, `Problem.C2unif`, `C2At_of_unif`, `Problem.C2_of_unif` | proved |
 | thm:capped, cor:regimes, cor:schedule, cor:gaussian | Main results | | todo |
@@ -257,6 +259,7 @@ These are results the paper cites rather than proves; each is proved in full in 
 | Brascamp–Lieb variance inequality for `e^{-V}1_K`, `K` compact convex, `∇²V ⪰ A` on `K` (Brascamp–Lieb 1976; Bobkov–Ledoux 2000, Prop. 2.1), derived from Prékopa–Leindler; moment bounds (b), (c) of the log-concave fact | `appA:thm:nested` | `brascamp_lieb` (`F` of class `C²`), `brascamp_lieb_cov`, `brascamp_lieb_sqNorm`, `brascamp_lieb_moment_three` (`E‖x‖³ ≤ 5^{3/4}(tr A⁻¹)^{3/2}`, sharper than the paper's `8√e`) (`LogConcave/BrascampLieb.lean`) | proved |
 | Exponential-moment bound for strongly log-concave measures on compact convex sets, part (a) of the log-concave fact (Bobkov–Ledoux 2000, Prop. 3.1, with Herbst's argument): `E e^{F-EF} ≤ e^{L/2}` when `(F(x)-F(y))² ≤ L‖x-y‖²_A` | `appA:thm:nested` | `lc_mgf`, from Prékopa–Leindler with weights `(1-τ, τ)` and `τ → 1`, without the logarithmic Sobolev inequality (`AppA/NestedAux1.lean`) | proved |
 | Laurent–Massart chi-square bounds, Gaussian and Mills tails | `appB:lem:tails` | `AppB/Tails.lean` | proved |
+| Gaussian concentration for Lipschitz functions (Tsirelson–Ibragimov–Sudakov; Borell; Vershynin 2012, Prop. 5.34): `E e^{λ(F−EF)} ≤ e^{λ²L²/2}` and the two tails `e^{−t²/(2L²)}` | `appG:lem:norms`(b) | `GaussConc.gauss_lipschitz_mgf`, `gauss_lipschitz_upper_tail`, `gauss_lipschitz_lower_tail`, `gauss_lipschitz_abs_tail` (`AppG/Concentration.lean`, by Gemini 4 Neon, verified): `lc_mgf` applied to `λF` on balls with `V = ‖x‖²/2`, then dominated convergence; no logarithmic Sobolev inequality | proved |
 | Volumetric nets on spheres | `appB:lem:nets` | `AppB/Nets.lean` | proved |
 | Banach's theorem on symmetric multilinear forms | conventions of App A, App D | replaced by `polarization_bound` (constant `k^k/k!`) and, for `k = 2`, the exact parallelogram bound | see departures |
 
