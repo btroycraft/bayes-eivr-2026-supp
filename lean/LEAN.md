@@ -133,6 +133,14 @@ Build: `lake build` (first build of Mathlib's cache takes a few minutes; later b
   `cor:schedule` derives B1 from the schedule and does not need `ζ → ∞` for the selection conclusion (it is used in
   `schedule_readings`); `schedulePi` gives an explicit `π_n ∈ (0, 1)` with the stated log-odds. In
   `appF:lem:calibrated`(b) `C_R > 0` is quantified, and the selection clause derives E1 at `C_F = 0` from `L_j = 0`.
+- Appendix I (`AppI/*.lean`, namespace `BayesEIVR.AppI`; by Gemini 4 Neon, verified): the Gaussian design is a
+  `GaussProblem` with a random latent design under `designLaw`. Results using `appG:lem:norms`(b) carry `GordonBounds`
+  (with `d ≥ 1` for the `s_min` half; at `d = 0`, `s_min = 0`), discharged by `gordonBounds_holds`
+  (`GordonDischarge.lean`). The measurable maximum theorem (Aliprantis–Border 18.19) is replaced by an explicit Borel
+  minimizer `measBetaStar` built by dyadic bisection (`dyadicSelMin`), shown equal to `betaStar` where the minimizer
+  is unique. Clause (iv) uses union weights `2^{-k}` for `6/(π²(k+1)²)`, keeping `y_k ≤ 7nρ` and the constant `56`.
+  `Ψᵐ ⪯ Hᵐ` is proved on quadratic forms. `0 < n` is explicit in wish and profile; `appI:lem:rates` omits C1 and
+  `appI:lem:curv` omits G2.
 - `aS_nonneg` (DetCompare) and `aS_nonneg_of_posDef` (Upper) are duplicates.
 - `appB:lem:nets`: "max over 𝒩" is `Finset.sup'` (with a nonemptiness hypothesis, supplied by `IsNet.nonempty`);
   `‖M‖_op` of a symmetric matrix is `opNormSym M`, the supremum of `|xᵀMx|` over unit `x`, proved equal to the
@@ -251,8 +259,13 @@ Status: **proved** (no `sorry` in the declaration or its dependencies), **partia
 | appF:cor:grouped | Selection under a grouped omission rate | `Problem.capped_grouped` (`AppF/Main.lean`) | proved |
 | appF:lem:calibrated | A calibrated design | `Problem.calibrated_design` (explicit `calDesignC1`, `calDesignC2`) | proved |
 | appG:lem:norms(a) | Gaussian vector norm | `GaussConc.gauss_vec_norm_tail` (`AppG/Concentration.lean`) | proved |
-| appG:lem:norms(b) | Gaussian matrix norms | concentration step proved (`gaussMat_opNorm_upper_tail_of_mean_le`, `gaussMat_sMin_lower_tail_of_mean_ge`); Gordon's expectation bounds pending | todo |
-| appI:* (6) | The Gaussian design | | todo |
+| appG:lem:norms(b) | Gaussian matrix norms | `AppI.gaussMat_norms_b`, `gaussMat_opNorm_tail`, `gaussMat_sMin_tail` (under `GordonBounds`, discharged by `AppI.gordonBounds_holds` from Gordon's theorem) | proved |
+| appI:lem:rates | Rate conditions | `AppI.gaussian_rates_a`, `gaussian_rates_b`, `gaussian_rates`; `GaussProblem`, `G1`-`G3` (`AppI/Rates.lean`) | proved |
+| appI:lem:wish | Sparse Wishart deviations | `AppI.sparse_wishart` (`AppI/Wish.lean`) | proved |
+| appI:lem:design | The design lemma | `AppI.design_lemma`, `design_det`, `design_prob`, `designEvent`, measurable `measBetaStar` (`AppI/Design.lean`, `DesignAux.lean`, `Select.lean`) | proved |
+| appI:lem:curv | Curvature and variance ratios | `AppI.gaussian_curv` (`AppI/Curv.lean`) | proved |
+| appI:lem:profile | The profile of the score biases | `AppI.scoreBias_profile`, `scoreBias_cond_law`, `profileEvent` (`AppI/Profile.lean`) | proved |
+| appI:lem:E3 | Coherence | `AppI.gaussian_E3` (`AppI/Coherence.lean`) | proved |
 | appR:lem:odds | Exact odds and exponentiated squares | `Regression.lemma_odds_a` (`regPosterior_eq`, `appR:eq:post`), `lemma_odds_b` (tails and the weak law for `Σ e^{ζ²/2}`) (`AppR/Bench.lean`, `BenchAux1`-`BenchAux2`) | proved |
 | appR:prop:bench | The regression benchmark | `Regression.prop_bench_a`, `prop_bench_b`, uniform forms `prop_bench_a_uniform`, `prop_bench_b_uniform`, `prop_bench_b_converse`, `prop_bench_b_boundary_uniform`; conditions `R1`-`R4`; explicit `regC0`-`regC5` (`AppR/*.lean`, by Gemini 4 Neon, verified) | proved |
 | prop:C2 | A primitive form of the omission rate | `Truth.betaMin`, `propC2C`, `prop_C2`; condition C2 and its uniform form: `C2At`, `C2unifAt`, `Problem.C2`, `Problem.C2unif`, `C2At_of_unif`, `Problem.C2_of_unif` | proved |
@@ -279,6 +292,7 @@ These are results the paper cites rather than proves; each is proved in full in 
 | Gaussian concentration for Lipschitz functions (Tsirelson–Ibragimov–Sudakov; Borell; Vershynin 2012, Prop. 5.34): `E e^{λ(F−EF)} ≤ e^{λ²L²/2}` and the two tails `e^{−t²/(2L²)}` | `appG:lem:norms`(b) | `GaussConc.gauss_lipschitz_mgf`, `gauss_lipschitz_upper_tail`, `gauss_lipschitz_lower_tail`, `gauss_lipschitz_abs_tail` (`AppG/Concentration.lean`, by Gemini 4 Neon, verified): `lc_mgf` applied to `λF` on balls with `V = ‖x‖²/2`, then dominated convergence; no logarithmic Sobolev inequality | proved |
 | Gordon's bounds on the expected extreme singular values of a Gaussian matrix (Gordon 1985; Vershynin 2012, Thm. 5.32): `E s_max(A) ≤ √P + √d`, `E s_min(A) ≥ √P − √d` | `appG:lem:norms`(b) | `Gordon.gordon_expected_singMax`, `gordon_expected_singMin` (and `_prod` forms), with Stein's lemma (`stein_stdGauss`, `stein_linear`), Gaussian interpolation (`gaussian_interp_hasDerivAt`), Sudakov–Fernique (`sudakov_fernique`), Gordon's min-max comparison (`gordon_minmax`), and `E‖N_P‖ − E‖N_d‖ ≥ √P − √d` via `a_k a_{k+1} = k` (`gaussNormMean_sub_ge`) (`AppG/Gordon*.lean`, by Gemini 4 Neon, verified) | proved |
 | Truncated weak law of large numbers (Durrett, Thm. 2.2.7), in the form `Σ_j e^{ζ_j²/2} / {2P(log P/π)^{1/2}} → 1` in probability | `appR:lem:odds`(b) | `Regression.lemma_odds_b`, `expHalfSqSum_ratio_tail` (truncation and Chebyshev) | proved |
+| Measurable maximum theorem (Aliprantis–Border, Thm. 18.19), for the minimizer `β⋆` as a function of the design | `appI:lem:design`, `cor:gaussian` | replaced by the explicit Borel minimizer `AppI.measBetaStar` (`dyadicSelMin`, `Select.lean`) | proved |
 | Volumetric nets on spheres | `appB:lem:nets` | `AppB/Nets.lean` | proved |
 | Banach's theorem on symmetric multilinear forms | conventions of App A, App D | replaced by `polarization_bound` (constant `k^k/k!`) and, for `k = 2`, the exact parallelogram bound | see departures |
 

@@ -52,3 +52,7 @@ import BayesEIVR.AppG.Concentration
 import BayesEIVR.AppG.Gordon
 import BayesEIVR.AppR.Bench
 import BayesEIVR.AppF.Main
+import BayesEIVR.AppI.Coherence
+import BayesEIVR.AppI.Profile
+import BayesEIVR.AppI.Curv
+import BayesEIVR.AppI.GordonDischarge
