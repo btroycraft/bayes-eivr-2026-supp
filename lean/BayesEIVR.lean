@@ -42,3 +42,5 @@ import BayesEIVR.AppA.NestedThm
 import BayesEIVR.AppA.OmitThm
 import BayesEIVR.AppD.Score
 import BayesEIVR.AppD.Phi
+import BayesEIVR.AppD.Super
+import BayesEIVR.AppD.Leak

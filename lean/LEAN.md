@@ -80,6 +80,15 @@ Build: `lake build` (first build of Mathlib's cache takes a few minutes; later b
   `appD:cor:phibound` the convexity of `ψ` and display `appD:eq:phib` are not used: the point
   `u' = min{(1-θ)/(2φ^G), ℓ_g/2}` is inserted into the infimum directly; constants are larger than the paper's
   (denominators bounded below by `λ₋`). "Monotone" in `appD:lem:orders`(b) is `MonotoneOn ∨ AntitoneOn`.
+- `appD:thm:super` (`AppD/Super.lean`, `SuperAux1`-`SuperAux3`): the nested theorem is applied with `M₄ = (32/3) M4reg`
+  (polarization in place of Banach's theorem); `c₁` has the extra entry `4/(λ₋r²)` (the Jensen radius condition
+  `16|S₀| ≤ nλ₋r²`), and the loss constant `C₂` is slightly larger (`|U|/(2√n) ≤ ¼ + |U|²/(4n)`). The posterior is
+  restricted to any finite class containing `S₀` and `U`. "For all large `n`" is only `|S₀| ≥ 1` (A1).
+- `appD:lem:leak` (`AppD/Leak.lean`, `SuperAux4`-`SuperAux6`): conditioning on `(ε, E_{S₀})` is Tonelli's theorem after
+  a measure-preserving split of the noise at column `j` (`leakColSplit`); `b̂_{S₀}` is replaced on `𝓔_L` by a measurable
+  minimizer `leakMin` (limit of first rational near-minimizers), so no Borel selection theorem is needed; the bounds
+  are on outer measure. The chi-square tail of `‖E_{S₀}ᵀX_{0,j}‖` is proved through orthonormal noise forms
+  (`leakMapOrth`). The bound on `L̄²` uses `np ≥ 2`.
 - `aS_nonneg` (DetCompare) and `aS_nonneg_of_posDef` (Upper) are duplicates.
 - `appB:lem:nets`: "max over 𝒩" is `Finset.sup'` (with a nonemptiness hypothesis, supplied by `IsNet.nonempty`);
   `‖M‖_op` of a symmetric matrix is `opNormSym M`, the supremum of `|xᵀMx|` over unit `x`, proved equal to the
@@ -185,7 +194,9 @@ Status: **proved** (no `sorry` in the declaration or its dependencies), **partia
 | appD:def:phi | Gain exponent | `epsMinus`, `epsTheta`, `lamG`, `gainRatio`, `phiG`, `psiG`, `ellG`, `Xi`, `gainSet`, `gainExp` (real, with `phiFinite`), `gainExpE` (`EReal`, `⊤` off `phiFinite`), `gMinus`, `gPlus`, `epsRes` | proved |
 | appD:lem:orders | Orders of the tolerances | `phi_orders_a`-`phi_orders_f` (explicit `epsMinusC`, `epsThetaC`, `ordC`) | proved |
 | appD:cor:phibound | Explicit bound on the gain exponent | `phibound` (explicit `phiC1`, `phiC2`), `exists_phibound` (constants before the problem), `phibound_ereal` | proved |
-| appD:thm:super, appD:lem:leak, appD:thm:addsum (3) | Pure supermodels | | todo |
+| appD:thm:super | Supermodel odds without the comparison loss | `Problem.super` (constants pinned to explicit `superC1`-`superC4`; `c₂ = nestedC2`, `c₃ = nestedC3`), `super_fixed` (fixed `n`, on `RegEvent`), `LtildeJ`, `sqNorm_Ltilde_eq` | proved |
+| appD:lem:leak | Size of the realized score bias | `Lbar`, `leakEL`, `leakEbias`, `Problem.leak` (bound `3/(2n)` ≤ `2/n`; explicit `leakC`), `leak_prob`, `Lbar_sq_le` | proved |
+| appD:thm:addsum | The addition sum | | todo |
 | appE:lem:T | Threshold function | `thr_isGreatest`, `thr_bounds`, `F_minimizer`, `F_hasDerivWithinAt`, `F_hasDerivAt`, `continuous_F_deriv`, `F_contDiffOn`, `F_deriv_ge`, `F_strictMonoOn`, `F_antitoneOn`, `F_ge_iff`, `F_increment`, `lt_sqrt_two_mul_thr`, `thr_monotoneOn_w/ℓ/ν`, `thr_smul`, `sqrt_thr_add_le`, `sqrt_thr_nu_le` | proved |
 | appE:* (other 6) | Supports with omissions | | todo |
 | appF:* (2) | Proof of the principal theorem | | todo |
