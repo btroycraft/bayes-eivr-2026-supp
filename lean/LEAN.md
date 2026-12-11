@@ -98,6 +98,13 @@ Build: `lake build` (first build of Mathlib's cache takes a few minutes; later b
   squares in the eigenbasis of `G_AA`. Conditioning on `(ε, E_{S₀})` is Tonelli's theorem after a measure-preserving
   split of the columns in `A`, with the measurable minimizer `leakMin`. In (c), "for all large `n`" reads: for all
   large `n`, if `Ω ≥ c₅ + 2` at that `n`, the bound holds. Some lint warnings (deprecated `dif_pos`/`if_pos`) remain.
+- `appE:cor:count` (`AppE/CountAux1.lean`): a grouping is a labeling `g` of the subsets of `S₀`; the explicit grouping
+  `countGrouping` uses arithmetic grids for `Δ_O/W` and `ν_O` with a single top bin for `Δ_O ≥ (1+Iδ)W`, so
+  `|𝒫_k| ≤ countN` (a constant), stronger than the paper's `log log n + O_ε(1)` (also proved); the lower bound `C₁` on
+  `ν_O` is not needed. Unused hypotheses are dropped (count: A2, D3, E1; group: the standing assumptions and `K ≠ ∅`;
+  window: all but A1, A2; size(b): D1). `appE:cor:group` assumes `W > 0` eventually (`thr` is monotone in `ℓ` only for
+  `w > 0`). `windowEps` is `½` where the paper's maximum is not positive, so `Slack` holds at every `n`; it equals the
+  paper's expression eventually.
 - `aS_nonneg` (DetCompare) and `aS_nonneg_of_posDef` (Upper) are duplicates.
 - `appB:lem:nets`: "max over 𝒩" is `Finset.sup'` (with a nonemptiness hypothesis, supplied by `IsNet.nonempty`);
   `‖M‖_op` of a symmetric matrix is `opNormSym M`, the supremum of `|xᵀMx|` over unit `x`, proved equal to the
@@ -207,7 +214,11 @@ Status: **proved** (no `sorry` in the declaration or its dependencies), **partia
 | appD:lem:leak | Size of the realized score bias | `Lbar`, `leakEL`, `leakEbias`, `Problem.leak` (bound `3/(2n)` ≤ `2/n`; explicit `leakC`), `leak_prob`, `Lbar_sq_le` | proved |
 | appD:thm:addsum, Ω, B3 | The addition sum; addition margin and condition B3 | `Problem.addsum` (`C₀ = addC0`, `c₅ = addC5`, `C = 76 + e^{c₅/2}`, all before the problem), `addR` (`R_A`), `addSum_fixed`, `Problem.Omega`, `Problem.B3` (`AppD/Addsum.lean`) | proved |
 | appE:lem:T | Threshold function | `thr_isGreatest`, `thr_bounds`, `F_minimizer`, `F_hasDerivWithinAt`, `F_hasDerivAt`, `continuous_F_deriv`, `F_contDiffOn`, `F_deriv_ge`, `F_strictMonoOn`, `F_antitoneOn`, `F_ge_iff`, `F_increment`, `lt_sqrt_two_mul_thr`, `thr_monotoneOn_w/ℓ/ν`, `thr_smul`, `sqrt_thr_add_le`, `sqrt_thr_nu_le` | proved |
-| appE:* (other 6) | Supports with omissions | | todo |
+| appE:cor:count | Counting form of the omission rate | `Problem.count`, `count_fixed`, explicit `countGrouping` (|𝒫_k| ≤ `countN`), `GroupedAt` (`appE:eq:grouped`), `omitGroup`, `numGroups`, `maxLogGroups` | proved |
+| appE:cor:group | A group of weak coordinates | `Problem.group`, `groupHyp_single_iff` | proved |
+| appE:prop:window | The slack condition | `window_a`, `window_b`, `windowEps` | proved |
+| appE:lem:size | Size bounds under the coherence condition | `size_a`, `size_b` | proved |
+| appE:lem:decomp, appE:prop:sum (2) | Supports with omissions | | todo |
 | appF:* (2) | Proof of the principal theorem | | todo |
 | appI:*, appG:lem:norms (7) | The Gaussian design | | todo |
 | appR:* (2) | The regression benchmark | | todo |

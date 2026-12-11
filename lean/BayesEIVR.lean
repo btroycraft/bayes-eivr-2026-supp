@@ -45,3 +45,4 @@ import BayesEIVR.AppD.Phi
 import BayesEIVR.AppD.Super
 import BayesEIVR.AppD.Leak
 import BayesEIVR.AppD.Addsum
+import BayesEIVR.AppE.Count
