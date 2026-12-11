@@ -89,6 +89,15 @@ Build: `lake build` (first build of Mathlib's cache takes a few minutes; later b
   minimizer `leakMin` (limit of first rational near-minimizers), so no Borel selection theorem is needed; the bounds
   are on outer measure. The chi-square tail of `‖E_{S₀}ᵀX_{0,j}‖` is proved through orthonormal noise forms
   (`leakMapOrth`). The bound on `L̄²` uses `np ≥ 2`.
+- `appD:thm:addsum` (`AppD/Addsum.lean`, `AddsumAux1`-`AddsumAux15`): `Ω` uses the real-valued `gainExp` for `φ` (equal
+  to the paper's `φ` where `phiFinite` holds, eventually under E2). The net event on `‖M_A‖_op` is replaced by a
+  per-column event `addColEv` (complement ≤ `1/(2n)`), so the once-paid `Υ^gain` and per-variable `e^gain` of the
+  paper merge into one per-variable cost of the order of the comparison cost, absorbed by `C₀`. Maclaurin's inequality
+  is replaced by `∑_{|A|=k} ∏_{j∈A} y_j ≤ (∑_j y_j)^k` with `x_k = x + k log(e(p - |S₀|))`. No Schur complement is
+  formed: item `appD:it:base-quad` is a direct quadratic-form bound (`addBlock`) with Taylor's formula and completed
+  squares in the eigenbasis of `G_AA`. Conditioning on `(ε, E_{S₀})` is Tonelli's theorem after a measure-preserving
+  split of the columns in `A`, with the measurable minimizer `leakMin`. In (c), "for all large `n`" reads: for all
+  large `n`, if `Ω ≥ c₅ + 2` at that `n`, the bound holds. Some lint warnings (deprecated `dif_pos`/`if_pos`) remain.
 - `aS_nonneg` (DetCompare) and `aS_nonneg_of_posDef` (Upper) are duplicates.
 - `appB:lem:nets`: "max over 𝒩" is `Finset.sup'` (with a nonemptiness hypothesis, supplied by `IsNet.nonempty`);
   `‖M‖_op` of a symmetric matrix is `opNormSym M`, the supremum of `|xᵀMx|` over unit `x`, proved equal to the
@@ -196,7 +205,7 @@ Status: **proved** (no `sorry` in the declaration or its dependencies), **partia
 | appD:cor:phibound | Explicit bound on the gain exponent | `phibound` (explicit `phiC1`, `phiC2`), `exists_phibound` (constants before the problem), `phibound_ereal` | proved |
 | appD:thm:super | Supermodel odds without the comparison loss | `Problem.super` (constants pinned to explicit `superC1`-`superC4`; `c₂ = nestedC2`, `c₃ = nestedC3`), `super_fixed` (fixed `n`, on `RegEvent`), `LtildeJ`, `sqNorm_Ltilde_eq` | proved |
 | appD:lem:leak | Size of the realized score bias | `Lbar`, `leakEL`, `leakEbias`, `Problem.leak` (bound `3/(2n)` ≤ `2/n`; explicit `leakC`), `leak_prob`, `Lbar_sq_le` | proved |
-| appD:thm:addsum | The addition sum | | todo |
+| appD:thm:addsum, Ω, B3 | The addition sum; addition margin and condition B3 | `Problem.addsum` (`C₀ = addC0`, `c₅ = addC5`, `C = 76 + e^{c₅/2}`, all before the problem), `addR` (`R_A`), `addSum_fixed`, `Problem.Omega`, `Problem.B3` (`AppD/Addsum.lean`) | proved |
 | appE:lem:T | Threshold function | `thr_isGreatest`, `thr_bounds`, `F_minimizer`, `F_hasDerivWithinAt`, `F_hasDerivAt`, `continuous_F_deriv`, `F_contDiffOn`, `F_deriv_ge`, `F_strictMonoOn`, `F_antitoneOn`, `F_ge_iff`, `F_increment`, `lt_sqrt_two_mul_thr`, `thr_monotoneOn_w/ℓ/ν`, `thr_smul`, `sqrt_thr_add_le`, `sqrt_thr_nu_le` | proved |
 | appE:* (other 6) | Supports with omissions | | todo |
 | appF:* (2) | Proof of the principal theorem | | todo |
