@@ -126,6 +126,13 @@ Build: `lake build` (first build of Mathlib's cache takes a few minutes; later b
   weak law (the paper cites Durrett) is proved directly by truncation at `ζ² ≤ 2 log P`, the exact truncated mean
   `2√(log P/π)` and Chebyshev's inequality. The constants `c₀`-`c₅` are explicit (`regC0`-`regC5`; `36` for `12` in
   `etaSq`), and part (b) is proved without subsequence extraction. `lemma_odds_a` holds also for `T = S`.
+- Appendix F and the main results (`AppF/Main.lean`, `MainAux1`-`MainAux3`; written by Gemini 4 Neon, compile errors
+  repaired by a second Neon run, verified here): convergence in probability is `∀ δ > 0, P₀{Π(S₀ | Y, Z, 𝒞) < 1 − δ} → 0`
+  (outer measure). The summed odds use the unrestricted posterior (same ratios). `cor:regimes` derives E2 instead of
+  assuming it; `regimesEps` is `½` where `log{e(p − |S₀|)} ≤ 0`, so `Slack` holds at every `n`; `σ_L²` may be a sequence.
+  `cor:schedule` derives B1 from the schedule and does not need `ζ → ∞` for the selection conclusion (it is used in
+  `schedule_readings`); `schedulePi` gives an explicit `π_n ∈ (0, 1)` with the stated log-odds. In
+  `appF:lem:calibrated`(b) `C_R > 0` is quantified, and the selection clause derives E1 at `C_F = 0` from `L_j = 0`.
 - `aS_nonneg` (DetCompare) and `aS_nonneg_of_posDef` (Upper) are duplicates.
 - `appB:lem:nets`: "max over 𝒩" is `Finset.sup'` (with a nonemptiness hypothesis, supplied by `IsNet.nonempty`);
   `‖M‖_op` of a symmetric matrix is `opNormSym M`, the supremum of `|xᵀMx|` over unit `x`, proved equal to the
@@ -241,14 +248,18 @@ Status: **proved** (no `sorry` in the declaration or its dependencies), **partia
 | appE:lem:size | Size bounds under the coherence condition | `size_a`, `size_b` | proved |
 | appE:lem:decomp | Gaussian part of the true-model fit | `eStar`, `zE`, `chiE`, `SigmaStar`, `ebold`, `rStar`, `abold`, `ellE`, `deltaE`, `xiG`, `uvec`, `uG`, `eventG`; `decomp_a`, `decomp_b` (laws via `IsCentGauss`, independence `IndepFun`), `law_lin_uG`, `eventG_compl_le`, `Problem.decomp_c` (explicit `decompC2`), `decomp_c_core` | proved |
 | appE:prop:sum | The omission part of the capped sum | `Problem.omission_sum` (`C = 183`; `a_n = e^{-√W/2}`, `b_n = a_n + osumRF`, chosen before the grouping, `ε`, `ε_add`), per-support bounds `OsumCtx.local_odds` (`appE:eq:local-odds`), `OsumCtx.rankfree`, `OsumCtx.evidence` (`appE:eq:evidence`), `OsumCtx.display`, `osum_EP_prob`, `osum_Rom_moment` (`appE:eq:om-fm`), asymptotics `osum_RF_tendsto`, `osum_ctc_facts`, `osum_margin_eventually` (`AppE/Sum.lean`, `SumAux1`-`SumAux18`) | proved |
-| appF:* (2) | Proof of the principal theorem | | todo |
+| appF:cor:grouped | Selection under a grouped omission rate | `Problem.capped_grouped` (`AppF/Main.lean`) | proved |
+| appF:lem:calibrated | A calibrated design | `Problem.calibrated_design` (explicit `calDesignC1`, `calDesignC2`) | proved |
 | appG:lem:norms(a) | Gaussian vector norm | `GaussConc.gauss_vec_norm_tail` (`AppG/Concentration.lean`) | proved |
 | appG:lem:norms(b) | Gaussian matrix norms | concentration step proved (`gaussMat_opNorm_upper_tail_of_mean_le`, `gaussMat_sMin_lower_tail_of_mean_ge`); Gordon's expectation bounds pending | todo |
 | appI:* (6) | The Gaussian design | | todo |
 | appR:lem:odds | Exact odds and exponentiated squares | `Regression.lemma_odds_a` (`regPosterior_eq`, `appR:eq:post`), `lemma_odds_b` (tails and the weak law for `Σ e^{ζ²/2}`) (`AppR/Bench.lean`, `BenchAux1`-`BenchAux2`) | proved |
 | appR:prop:bench | The regression benchmark | `Regression.prop_bench_a`, `prop_bench_b`, uniform forms `prop_bench_a_uniform`, `prop_bench_b_uniform`, `prop_bench_b_converse`, `prop_bench_b_boundary_uniform`; conditions `R1`-`R4`; explicit `regC0`-`regC5` (`AppR/*.lean`, by Gemini 4 Neon, verified) | proved |
 | prop:C2 | A primitive form of the omission rate | `Truth.betaMin`, `propC2C`, `prop_C2`; condition C2 and its uniform form: `C2At`, `C2unifAt`, `Problem.C2`, `Problem.C2unif`, `C2At_of_unif`, `Problem.C2_of_unif` | proved |
-| thm:capped, cor:regimes, cor:schedule, cor:gaussian | Main results | | todo |
+| thm:capped | Strong selection consistency | `Problem.capped` (B3 with `C₀ = addC0`; failure probability constant `cappedC = 259 + e^{addC5/2}`, fixed before the problem; convergence in probability as `∀ δ > 0, P₀{Π(S₀ | Y, Z, 𝒞) < 1 − δ} → 0`) | proved |
+| cor:regimes | Explicit addition rates | `Problem.regimes` (E2 derived; `regimesEps`) | proved |
+| cor:schedule | A prior schedule matching regression | `Problem.schedule` (B1 derived from the schedule; `scheduleGamma`, `schedulePi`), `schedule_readings` | proved |
+| cor:gaussian | The Gaussian design | | todo |
 
 Supporting files: `Derivatives.lean` (derivative tensors, `OpBound`, line derivatives, polarization), `Linalg.lean` (Rayleigh quotients, Cauchy–Schwarz, inverse bounds), `Det.lean` (determinant and
 eigenvalue bounds, Schur complements), `OneDim.lean` (Taylor's formula on `[0,1]` with second-derivative bounds),
