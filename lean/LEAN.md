@@ -72,6 +72,14 @@ Build: `lake build` (first build of Mathlib's cache takes a few minutes; later b
   tails are replaced by `nλ₊r₀² ≥ 16|U|`. Constants are explicit and differ from the paper's: path distances use
   `λ₊/λ₋` for `C₁`, `‖𝐇_bb e‖ ≤ λ₊‖e‖` replaces the eigenvalue argument (factor `λ₊/λ₋` in `C₁₄`), and `r₀` uses
   `λ₋/(3(M₃+1))`.
+- Appendix D, part 1 (`AppD/Score.lean`, `AppD/Phi.lean`, `AppD/PhiAux1.lean`): the gain exponent is real-valued
+  (`gainExp`, an `sInf`) together with the predicate `phiFinite` (`ε₋ ≤ ½` and `λ^G ≥ λ₋`); `gainExpE : EReal` carries
+  the paper's `φ = ∞` off `phiFinite`. `g⁻`, `g⁺` are the inf and sup of `vᵀGv/‖v‖²` over nonzero `v` vanishing on `S₀`
+  with at most `s̄` nonzero coordinates (both `0` when `p = |S₀|` or `s̄ = 0`). `λ₁(K_j)` is proved equal to the rank-one
+  formula. The constant of `appB:lem:orders`(b) is re-proved in explicit form (`orders_b_explicit`, `ordC`). In
+  `appD:cor:phibound` the convexity of `ψ` and display `appD:eq:phib` are not used: the point
+  `u' = min{(1-θ)/(2φ^G), ℓ_g/2}` is inserted into the infimum directly; constants are larger than the paper's
+  (denominators bounded below by `λ₋`). "Monotone" in `appD:lem:orders`(b) is `MonotoneOn ∨ AntitoneOn`.
 - `aS_nonneg` (DetCompare) and `aS_nonneg_of_posDef` (Upper) are duplicates.
 - `appB:lem:nets`: "max over 𝒩" is `Finset.sup'` (with a nonemptiness hypothesis, supplied by `IsNet.nonempty`);
   `‖M‖_op` of a symmetric matrix is `opNormSym M`, the supremum of `|xᵀMx|` over unit `x`, proved equal to the
@@ -173,7 +181,11 @@ Status: **proved** (no `sorry` in the declaration or its dependencies), **partia
 | appC:cor:omission | Bounds on the omission curvature | `omissionCurv`, `omissionCurv₀`, `betaStarO`, `DeltaO`, `xiA`, `cross_block_le`, `omission` | proved |
 | appC:lem:sandwich | Bounds on the variance ratios | `PsiStar`, `sandwich`, `nuBarSq`, `nuBar`, `nuSq`, `nu`, `nuBarSq_eq_sup_sandwich`, `sandwich_le_nuBarSq`, `nuSq_single`, `sandwichC1`, `sandwich_lemma` | proved |
 | appC:prop:calibrated | Variance ratios in a calibrated active block | `calVal`, `calibrated_fixed`, `Problem.calibrated` (constant `calibC`), `calVal_eq`, `calVal_le_one`, `calVal_eq_one_iff`, `Problem.calVal_bdd_away`, `Problem.calVal_tendsto_one`, `Problem.nuSq_sub_calVal_tendsto` | proved |
-| appD:* (7 results) | Pure supermodels | | todo |
+| appD:lem:score | Score bias of added sets | `score_a` (fixed `n` and eventual), `score_b`, `score_c`, `scoreK` (`K_j`), `lamMax_scoreK` | proved |
+| appD:def:phi | Gain exponent | `epsMinus`, `epsTheta`, `lamG`, `gainRatio`, `phiG`, `psiG`, `ellG`, `Xi`, `gainSet`, `gainExp` (real, with `phiFinite`), `gainExpE` (`EReal`, `⊤` off `phiFinite`), `gMinus`, `gPlus`, `epsRes` | proved |
+| appD:lem:orders | Orders of the tolerances | `phi_orders_a`-`phi_orders_f` (explicit `epsMinusC`, `epsThetaC`, `ordC`) | proved |
+| appD:cor:phibound | Explicit bound on the gain exponent | `phibound` (explicit `phiC1`, `phiC2`), `exists_phibound` (constants before the problem), `phibound_ereal` | proved |
+| appD:thm:super, appD:lem:leak, appD:thm:addsum (3) | Pure supermodels | | todo |
 | appE:lem:T | Threshold function | `thr_isGreatest`, `thr_bounds`, `F_minimizer`, `F_hasDerivWithinAt`, `F_hasDerivAt`, `continuous_F_deriv`, `F_contDiffOn`, `F_deriv_ge`, `F_strictMonoOn`, `F_antitoneOn`, `F_ge_iff`, `F_increment`, `lt_sqrt_two_mul_thr`, `thr_monotoneOn_w/ℓ/ν`, `thr_smul`, `sqrt_thr_add_le`, `sqrt_thr_nu_le` | proved |
 | appE:* (other 6) | Supports with omissions | | todo |
 | appF:* (2) | Proof of the principal theorem | | todo |
