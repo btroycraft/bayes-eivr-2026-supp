@@ -141,6 +141,11 @@ Build: `lake build` (first build of Mathlib's cache takes a few minutes; later b
   is unique. Clause (iv) uses union weights `2^{-k}` for `6/(π²(k+1)²)`, keeping `y_k ≤ 7nρ` and the constant `56`.
   `Ψᵐ ⪯ Hᵐ` is proved on quadratic forms. `0 < n` is explicit in wish and profile; `appI:lem:rates` omits C1 and
   `appI:lem:curv` omits G2.
+- `cor:gaussian` (`AppI/Gaussian.lean`; by Gemini 4 Neon, verified): the standing setting and C1 are explicit
+  hypotheses; `min_{j∈S₀} β₀ⱼ²` is `G.betaMin n ^ 2`; the B4 slack is `regimesEps`. The design events use the Borel
+  minimizer `measBetaStar` and agree with `designEvent ∩ profileEvent` eventually. The transfer to the joint law uses
+  `Measure.prod_apply` on the Borel event `{Π(S₀ | Y, Z, 𝒞) < 1 − δ}` (measurable through continuity of `m_T`) and a
+  near-worst-design supremum argument in place of the paper's subsequence argument.
 - `aS_nonneg` (DetCompare) and `aS_nonneg_of_posDef` (Upper) are duplicates.
 - `appB:lem:nets`: "max over 𝒩" is `Finset.sup'` (with a nonemptiness hypothesis, supplied by `IsNet.nonempty`);
   `‖M‖_op` of a symmetric matrix is `opNormSym M`, the supremum of `|xᵀMx|` over unit `x`, proved equal to the
@@ -272,7 +277,7 @@ Status: **proved** (no `sorry` in the declaration or its dependencies), **partia
 | thm:capped | Strong selection consistency | `Problem.capped` (B3 with `C₀ = addC0`; failure probability constant `cappedC = 259 + e^{addC5/2}`, fixed before the problem; convergence in probability as `∀ δ > 0, P₀{Π(S₀ | Y, Z, 𝒞) < 1 − δ} → 0`) | proved |
 | cor:regimes | Explicit addition rates | `Problem.regimes` (E2 derived; `regimesEps`) | proved |
 | cor:schedule | A prior schedule matching regression | `Problem.schedule` (B1 derived from the schedule; `scheduleGamma`, `schedulePi`), `schedule_readings` | proved |
-| cor:gaussian | The Gaussian design | | todo |
+| cor:gaussian | The Gaussian design | `AppI.gaussian_design` (design events `gaussianEvent`, Borel measurable, probability → 1; every design sequence in them satisfies the hypotheses of `Problem.capped` other than B3 with `ε/2` in C2 and of `Problem.regimes`(a), with `gaussCR`; selection under the joint law `designLaw ⊗ noiseLaw`) (`AppI/Gaussian.lean`, `GaussianAux1.lean`) | proved |
 
 Supporting files: `Derivatives.lean` (derivative tensors, `OpBound`, line derivatives, polarization), `Linalg.lean` (Rayleigh quotients, Cauchy–Schwarz, inverse bounds), `Det.lean` (determinant and
 eigenvalue bounds, Schur complements), `OneDim.lean` (Taylor's formula on `[0,1]` with second-derivative bounds),

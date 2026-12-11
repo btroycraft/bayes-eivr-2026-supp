@@ -56,3 +56,4 @@ import BayesEIVR.AppI.Coherence
 import BayesEIVR.AppI.Profile
 import BayesEIVR.AppI.Curv
 import BayesEIVR.AppI.GordonDischarge
+import BayesEIVR.AppI.Gaussian
