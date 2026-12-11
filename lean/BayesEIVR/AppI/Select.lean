@@ -1,5 +1,6 @@
 import BayesEIVR.AppC.Identities
 import BayesEIVR.AppI.Wish
+import BayesEIVR.MeasSelect
 
 /-!
 # Appendix I: Design law, column splitting, and Borel measurable selection of `β⋆`
@@ -9,12 +10,8 @@ Paper: Appendix I, Subsections `appI:sec:setting` and `appI:sec:design` (before 
 measurable selection of minimizers of `E₀[J_{S₀}]`, as a function of `X_{0,S₀}`").
 
 Instead of appealing to the measurable maximum theorem (Aliprantis--Border, Theorem 18.19), we
-construct an explicit Borel measurable selection of global minimizers via nested dyadic cubes
-(`dyadicSelMin`): for any continuous `F : Ω → (ι → ℝ) → ℝ` on a metric space `Ω` with a global
-minimizer at every `x`, the hitting sets `{x | ∃ b ∈ C, ∀ b', F x b ≤ F x b'}` for compact dyadic
-cubes `C` are closed (hence Borel), so inductively choosing the first cube of side `2^{-k}` that
-hits the minimizer set produces a sequence of measurable cube centers converging pointwise to a
-global minimizer.
+use the shared explicit Borel measurable selection of global minimizers via nested dyadic cubes
+(`dyadicSelMin` in `MeasSelect.lean`).
 
 ## Main results
 
@@ -24,8 +21,6 @@ global minimizer.
   `designLawCols`.
 * `designColSplit`, `designColMerge`, `measurePreserving_designColSplit`: splitting a design
   matrix into columns in `S` and columns outside `S` is measure preserving onto the product law.
-* `dyadicSelMin`, `measurable_dyadicSelMin`, `dyadicSelMin_isMin`: explicit Borel measurable
-  selection of global minimizers.
 * `measBetaStar`, `measurable_measBetaStar`, `measBetaStar_isMin`,
   `measBetaStar_eq_betaStar_of_unique`: Borel measurable selection of minimizers of
   `E₀[J_{S₀}]` as a function of `X_{0,S₀}`, agreeing with `Scales.betaStar` whenever the
@@ -35,8 +30,8 @@ global minimizer.
 
 ## Departures
 
-* The paper invokes Aliprantis--Border Theorem 18.19; we prove existence of a Borel measurable
-  selection directly by nested dyadic bisection (`dyadicSelMin`).
+* The paper invokes Aliprantis--Border Theorem 18.19; we use the shared nested dyadic bisection
+  selection `dyadicSelMin` (`MeasSelect.lean`).
 -/
 
 open MeasureTheory ProbabilityTheory Real Set Matrix Filter Topology
@@ -247,273 +242,6 @@ lemma measurePreserving_designColSplit (s : Scales) {n p : ℕ} (S : Finset (Fin
 
 end DesignLaw
 
-/-! ### Explicit Borel measurable selection via nested dyadic cubes -/
-
-section DyadicSelection
-
-/-- Closed dyadic cube `∏_j [z_j / 2^k, (z_j + 1) / 2^k]` in `ℝ^ι`. -/
-noncomputable def dyadicCube {ι : Type*} (k : ℕ) (z : ι → ℤ) : Set (ι → ℝ) :=
-  Set.univ.pi fun j ↦ Set.Icc ((z j : ℝ) / (2 : ℝ) ^ k) (((z j : ℝ) + 1) / (2 : ℝ) ^ k)
-
-/-- Center of a dyadic cube. -/
-noncomputable def dyadicCenter {ι : Type*} (k : ℕ) (z : ι → ℤ) : ι → ℝ :=
-  fun j ↦ ((z j : ℝ) + 1 / 2) / (2 : ℝ) ^ k
-
-lemma isCompact_dyadicCube {ι : Type*} (k : ℕ) (z : ι → ℤ) : IsCompact (dyadicCube k z) :=
-  isCompact_univ_pi fun _ ↦ isCompact_Icc
-
-lemma mem_dyadicCube_floor {ι : Type*} (k : ℕ) (b : ι → ℝ) :
-    b ∈ dyadicCube k (fun j ↦ ⌊b j * (2 : ℝ) ^ k⌋) := by
-  intro j _
-  have h2 : (0 : ℝ) < (2 : ℝ) ^ k := by positivity
-  refine ⟨(div_le_iff₀ h2).mpr (Int.floor_le _), (le_div_iff₀ h2).mpr ?_⟩
-  exact (Int.lt_floor_add_one _).le
-
-lemma dyadicCube_subcube_exists {ι : Type*} (k : ℕ) (z : ι → ℤ) {b : ι → ℝ}
-    (hb : b ∈ dyadicCube k z) :
-    ∃ z' : ι → ℤ, dyadicCube (k + 1) z' ⊆ dyadicCube k z ∧ b ∈ dyadicCube (k + 1) z' := by
-  classical
-  let z' : ι → ℤ := fun j ↦
-    if (((2 * (z j : ℝ) + 1) / (2 : ℝ) ^ (k + 1)) ≤ b j) then 2 * z j + 1 else 2 * z j
-  have h2 : (0 : ℝ) < (2 : ℝ) ^ k := by positivity
-  have h21 : (0 : ℝ) < (2 : ℝ) ^ (k + 1) := by positivity
-  refine ⟨z', ?_, ?_⟩
-  · intro x hx j _
-    have hxj := hx j (mem_univ j)
-    simp only [z'] at hxj
-    split_ifs at hxj with h
-    · push_cast at hxj
-      constructor
-      · calc (z j : ℝ) / (2 : ℝ) ^ k
-            = (2 * (z j : ℝ)) / (2 : ℝ) ^ (k + 1) := by rw [pow_succ]; field_simp
-          _ ≤ (2 * (z j : ℝ) + 1) / (2 : ℝ) ^ (k + 1) :=
-              div_le_div_of_nonneg_right (by linarith) h21.le
-          _ ≤ x j := hxj.1
-      · calc x j ≤ (2 * (z j : ℝ) + 1 + 1) / (2 : ℝ) ^ (k + 1) := hxj.2
-          _ = ((z j : ℝ) + 1) / (2 : ℝ) ^ k := by rw [pow_succ]; field_simp; ring
-    · push_cast at hxj
-      constructor
-      · calc (z j : ℝ) / (2 : ℝ) ^ k
-            = (2 * (z j : ℝ)) / (2 : ℝ) ^ (k + 1) := by rw [pow_succ]; field_simp
-          _ ≤ x j := hxj.1
-      · calc x j ≤ (2 * (z j : ℝ) + 1) / (2 : ℝ) ^ (k + 1) := hxj.2
-          _ ≤ (2 * (z j : ℝ) + 2) / (2 : ℝ) ^ (k + 1) :=
-              div_le_div_of_nonneg_right (by linarith) h21.le
-          _ = ((z j : ℝ) + 1) / (2 : ℝ) ^ k := by rw [pow_succ]; field_simp
-  · intro j _
-    have hbj := hb j (mem_univ j)
-    simp only [z']
-    split_ifs with h
-    · push_cast
-      refine ⟨h, ?_⟩
-      calc b j ≤ ((z j : ℝ) + 1) / (2 : ℝ) ^ k := hbj.2
-        _ = (2 * (z j : ℝ) + 1 + 1) / (2 : ℝ) ^ (k + 1) := by rw [pow_succ]; field_simp; ring
-    · push_cast
-      refine ⟨?_, (not_le.mp h).le⟩
-      calc (2 * (z j : ℝ)) / (2 : ℝ) ^ (k + 1)
-          = (z j : ℝ) / (2 : ℝ) ^ k := by rw [pow_succ]; field_simp
-        _ ≤ b j := hbj.1
-
-/-- Hitting set: points `x ∈ Ω` for which `F x` has a global minimizer in `C`. -/
-def minHitSet {Ω ι : Type*} (F : Ω → (ι → ℝ) → ℝ) (C : Set (ι → ℝ)) : Set Ω :=
-  {x | ∃ b ∈ C, ∀ b', F x b ≤ F x b'}
-
-/-- For jointly continuous `F` and compact `C`, `minHitSet F C` is closed (hence Borel). -/
-lemma isClosed_minHitSet {Ω ι : Type*} [MetricSpace Ω] [Finite ι]
-    {F : Ω → (ι → ℝ) → ℝ} (hF : Continuous (Function.uncurry F))
-    {C : Set (ι → ℝ)} (hC : IsCompact C) : IsClosed (minHitSet F C) := by
-  refine IsSeqClosed.isClosed fun x x₀ hx hxtend ↦ ?_
-  choose b hbC hbmin using hx
-  obtain ⟨b₀, hb₀C, φ, hφmono, hφtend⟩ := hC.tendsto_subseq hbC
-  refine ⟨b₀, hb₀C, fun b' ↦ ?_⟩
-  have hxφ : Tendsto (x ∘ φ) atTop (𝓝 x₀) := hxtend.comp hφmono.tendsto_atTop
-  have h1 : Tendsto (fun m ↦ F (x (φ m)) (b (φ m))) atTop (𝓝 (F x₀ b₀)) :=
-    (hF.tendsto (x₀, b₀)).comp (hxφ.prodMk_nhds hφtend)
-  have h2 : Tendsto (fun m ↦ F (x (φ m)) b') atTop (𝓝 (F x₀ b')) :=
-    (hF.tendsto (x₀, b')).comp (hxφ.prodMk_nhds tendsto_const_nhds)
-  exact le_of_tendsto_of_tendsto h1 h2 (Eventually.of_forall fun m ↦ hbmin (φ m) b')
-
-/-- Surjective enumeration of `ι → ℤ` by `ℕ`. -/
-noncomputable def dyadicEnumZ (ι : Type*) [Fintype ι] : ℕ → (ι → ℤ) :=
-  Classical.choose (exists_surjective_nat (ι → ℤ))
-
-lemma dyadicEnumZ_surj (ι : Type*) [Fintype ι] : Function.Surjective (dyadicEnumZ ι) :=
-  Classical.choose_spec (exists_surjective_nat (ι → ℤ))
-
-private lemma dyadic_exists_zero {Ω ι : Type*} [Fintype ι] {F : Ω → (ι → ℝ) → ℝ}
-    (hmin : ∀ x, ∃ b, ∀ b', F x b ≤ F x b') (x : Ω) :
-    ∃ m : ℕ, x ∈ minHitSet F (dyadicCube 0 (dyadicEnumZ ι m)) := by
-  obtain ⟨b, hb⟩ := hmin x
-  obtain ⟨m, hm⟩ := dyadicEnumZ_surj ι (fun j ↦ ⌊b j * (2 : ℝ) ^ 0⌋)
-  exact ⟨m, b, hm ▸ mem_dyadicCube_floor 0 b, hb⟩
-
-private lemma dyadic_exists_step {Ω ι : Type*} [Fintype ι] {F : Ω → (ι → ℝ) → ℝ}
-    {k : ℕ} {z : ι → ℤ} {x : Ω} (hx : x ∈ minHitSet F (dyadicCube k z)) :
-    ∃ m : ℕ, dyadicCube (k + 1) (dyadicEnumZ ι m) ⊆ dyadicCube k z ∧
-      x ∈ minHitSet F (dyadicCube (k + 1) (dyadicEnumZ ι m)) := by
-  obtain ⟨b, hbC, hbmin⟩ := hx
-  obtain ⟨z', hsub, hbz'⟩ := dyadicCube_subcube_exists k z hbC
-  obtain ⟨m, hm⟩ := dyadicEnumZ_surj ι z'
-  exact ⟨m, hm ▸ hsub, b, hm ▸ hbz', hbmin⟩
-
-/-- Inductively chosen cube index `m_k(x)` together with its membership proof. -/
-noncomputable def dyadicIdxPair {Ω ι : Type*} [Fintype ι] (F : Ω → (ι → ℝ) → ℝ)
-    (hmin : ∀ x, ∃ b, ∀ b', F x b ≤ F x b') :
-    ∀ k : ℕ, ∀ x : Ω, {m : ℕ // x ∈ minHitSet F (dyadicCube k (dyadicEnumZ ι m))}
-  | 0, x =>
-    ⟨@Nat.find _ (fun _ ↦ Classical.propDecidable _) (dyadic_exists_zero hmin x),
-      @Nat.find_spec _ (fun _ ↦ Classical.propDecidable _) (dyadic_exists_zero hmin x)⟩
-  | k + 1, x =>
-    let prev := dyadicIdxPair F hmin k x
-    ⟨@Nat.find _ (fun _ ↦ Classical.propDecidable _) (dyadic_exists_step prev.2),
-      (@Nat.find_spec _ (fun _ ↦ Classical.propDecidable _) (dyadic_exists_step prev.2)).2⟩
-
-/-- The `k`-th dyadic cube index as a function `Ω → ℕ`. -/
-noncomputable def dyadicIdx {Ω ι : Type*} [Fintype ι] (F : Ω → (ι → ℝ) → ℝ)
-    (hmin : ∀ x, ∃ b, ∀ b', F x b ≤ F x b') (k : ℕ) (x : Ω) : ℕ :=
-  (dyadicIdxPair F hmin k x).1
-
-lemma dyadicIdx_mem {Ω ι : Type*} [Fintype ι] (F : Ω → (ι → ℝ) → ℝ)
-    (hmin : ∀ x, ∃ b, ∀ b', F x b ≤ F x b') (k : ℕ) (x : Ω) :
-    x ∈ minHitSet F (dyadicCube k (dyadicEnumZ ι (dyadicIdx F hmin k x))) :=
-  (dyadicIdxPair F hmin k x).2
-
-lemma dyadicIdx_step_subset {Ω ι : Type*} [Fintype ι] (F : Ω → (ι → ℝ) → ℝ)
-    (hmin : ∀ x, ∃ b, ∀ b', F x b ≤ F x b') (k : ℕ) (x : Ω) :
-    dyadicCube (k + 1) (dyadicEnumZ ι (dyadicIdx F hmin (k + 1) x)) ⊆
-      dyadicCube k (dyadicEnumZ ι (dyadicIdx F hmin k x)) :=
-  (@Nat.find_spec _ (fun _ ↦ Classical.propDecidable _)
-    (dyadic_exists_step (dyadicIdxPair F hmin k x).2)).1
-
-lemma dyadicIdx_antitone {Ω ι : Type*} [Fintype ι] (F : Ω → (ι → ℝ) → ℝ)
-    (hmin : ∀ x, ∃ b, ∀ b', F x b ≤ F x b') (x : Ω) {k l : ℕ} (hkl : k ≤ l) :
-    dyadicCube l (dyadicEnumZ ι (dyadicIdx F hmin l x)) ⊆
-      dyadicCube k (dyadicEnumZ ι (dyadicIdx F hmin k x)) := by
-  induction hkl with
-  | refl => exact Subset.rfl
-  | step _ ih => exact (dyadicIdx_step_subset F hmin _ x).trans ih
-
-lemma measurable_dyadicIdx {Ω ι : Type*} [MetricSpace Ω] [MeasurableSpace Ω]
-    [OpensMeasurableSpace Ω] [Fintype ι] {F : Ω → (ι → ℝ) → ℝ}
-    (hF : Continuous (Function.uncurry F)) (hmin : ∀ x, ∃ b, ∀ b', F x b ≤ F x b') (k : ℕ) :
-    Measurable (dyadicIdx F hmin k) := by
-  classical
-  induction k with
-  | zero =>
-    change Measurable fun x ↦ @Nat.find _ (fun _ ↦ Classical.propDecidable _)
-      (dyadic_exists_zero hmin x)
-    refine measurable_find (fun x ↦ dyadic_exists_zero hmin x) fun m ↦ ?_
-    exact (isClosed_minHitSet hF (isCompact_dyadicCube 0 (dyadicEnumZ ι m))).measurableSet
-  | succ k ih =>
-    have hcongr : dyadicIdx F hmin (k + 1) =
-        fun x ↦ Nat.find (dyadic_exists_step (dyadicIdxPair F hmin k x).2) := by
-      funext x
-      simp only [dyadicIdx, dyadicIdxPair]
-      congr 1
-    rw [hcongr]
-    refine measurable_find (fun x ↦ dyadic_exists_step (dyadicIdxPair F hmin k x).2) fun m ↦ ?_
-    have heq : {x : Ω |
-        dyadicCube (k + 1) (dyadicEnumZ ι m) ⊆
-          dyadicCube k (dyadicEnumZ ι (dyadicIdxPair F hmin k x).1) ∧
-        x ∈ minHitSet F (dyadicCube (k + 1) (dyadicEnumZ ι m))} =
-        (dyadicIdx F hmin k) ⁻¹'
-          {m' : ℕ | dyadicCube (k + 1) (dyadicEnumZ ι m) ⊆ dyadicCube k (dyadicEnumZ ι m')} ∩
-          minHitSet F (dyadicCube (k + 1) (dyadicEnumZ ι m)) := rfl
-    rw [heq]
-    exact (ih MeasurableSet.of_discrete).inter
-      (isClosed_minHitSet hF (isCompact_dyadicCube (k + 1) (dyadicEnumZ ι m))).measurableSet
-
-/-- Center of the `k`-th selected dyadic cube. -/
-noncomputable def dyadicSelSeq {Ω ι : Type*} [Fintype ι] (F : Ω → (ι → ℝ) → ℝ)
-    (hmin : ∀ x, ∃ b, ∀ b', F x b ≤ F x b') (k : ℕ) (x : Ω) : ι → ℝ :=
-  dyadicCenter k (dyadicEnumZ ι (dyadicIdx F hmin k x))
-
-/-- Explicit Borel measurable selection of global minimizers of `F x`. -/
-noncomputable def dyadicSelMin {Ω ι : Type*} [Fintype ι] (F : Ω → (ι → ℝ) → ℝ)
-    (hmin : ∀ x, ∃ b, ∀ b', F x b ≤ F x b') (x : Ω) : ι → ℝ :=
-  limUnder atTop fun k ↦ dyadicSelSeq F hmin k x
-
-/-- `dyadicSelMin` is Borel measurable.
-
-Status: proved. -/
-theorem measurable_dyadicSelMin {Ω ι : Type*} [MetricSpace Ω] [MeasurableSpace Ω]
-    [OpensMeasurableSpace Ω] [Fintype ι] {F : Ω → (ι → ℝ) → ℝ}
-    (hF : Continuous (Function.uncurry F)) (hmin : ∀ x, ∃ b, ∀ b', F x b ≤ F x b') :
-    Measurable (dyadicSelMin F hmin) := by
-  have hseq : ∀ k, Measurable (dyadicSelSeq F hmin k) := fun k ↦ by
-    change Measurable ((fun m ↦ dyadicCenter k (dyadicEnumZ ι m)) ∘ dyadicIdx F hmin k)
-    exact measurable_from_nat.comp (measurable_dyadicIdx hF hmin k)
-  exact (StronglyMeasurable.limUnder fun k ↦ (hseq k).stronglyMeasurable).measurable
-
-/-- `dyadicSelMin F hmin x` is a global minimizer of `F x` for every `x`.
-
-Status: proved. -/
-theorem dyadicSelMin_isMin {Ω ι : Type*} [MetricSpace Ω] [Fintype ι] {F : Ω → (ι → ℝ) → ℝ}
-    (hF : Continuous (Function.uncurry F)) (hmin : ∀ x, ∃ b, ∀ b', F x b ≤ F x b')
-    (x : Ω) (b' : ι → ℝ) :
-    F x (dyadicSelMin F hmin x) ≤ F x b' := by
-  have hmem : ∀ k, ∃ b ∈ dyadicCube k (dyadicEnumZ ι (dyadicIdx F hmin k x)),
-      ∀ c, F x b ≤ F x c := fun k ↦ dyadicIdx_mem F hmin k x
-  choose b hbC hbmin using hmem
-  have hb0 : ∀ k, b k ∈ dyadicCube 0 (dyadicEnumZ ι (dyadicIdx F hmin 0 x)) := fun k ↦
-    dyadicIdx_antitone F hmin x (Nat.zero_le k) (hbC k)
-  obtain ⟨b₀, -, φ, hφmono, hφtend⟩ :=
-    (isCompact_dyadicCube 0 (dyadicEnumZ ι (dyadicIdx F hmin 0 x))).tendsto_subseq hb0
-  have hb₀min : ∀ c, F x b₀ ≤ F x c := fun c ↦ by
-    have hcontx : Continuous (F x) := hF.comp (continuous_const.prodMk continuous_id)
-    have h1 : Tendsto (fun m ↦ F x (b (φ m))) atTop (𝓝 (F x b₀)) :=
-      (hcontx.tendsto b₀).comp hφtend
-    exact le_of_tendsto h1 (Eventually.of_forall fun m ↦ hbmin (φ m) c)
-  have hb₀cube : ∀ k, b₀ ∈ dyadicCube k (dyadicEnumZ ι (dyadicIdx F hmin k x)) := fun k ↦ by
-    have hclosed : IsClosed (dyadicCube k (dyadicEnumZ ι (dyadicIdx F hmin k x))) :=
-      (isCompact_dyadicCube _ _).isClosed
-    refine hclosed.mem_of_tendsto hφtend ?_
-    filter_upwards [eventually_ge_atTop k] with m hm
-    exact dyadicIdx_antitone F hmin x (hm.trans (hφmono.id_le m)) (hbC (φ m))
-  have htend : Tendsto (fun k ↦ dyadicSelSeq F hmin k x) atTop (𝓝 b₀) := by
-    rw [Metric.tendsto_atTop]
-    intro ε hε
-    have hpow : Tendsto (fun k : ℕ ↦ (1 / 2 : ℝ) ^ k) atTop (𝓝 0) :=
-      tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
-    obtain ⟨N, hN⟩ := eventually_atTop.mp ((tendsto_order.1 hpow).2 ε hε)
-    refine ⟨N, fun k hk ↦ ?_⟩
-    have hdist : dist (dyadicSelSeq F hmin k x) b₀ ≤ (1 / 2 : ℝ) ^ k := by
-      rw [dist_pi_le_iff (by positivity)]
-      intro j
-      have hbj := hb₀cube k j (mem_univ j)
-      have h2pos : (0 : ℝ) < (2 : ℝ) ^ k := by positivity
-      rw [Real.dist_eq, abs_le]
-      simp only [dyadicSelSeq, dyadicCenter]
-      have hhalf : (1 / 2 : ℝ) ^ k = 1 / (2 : ℝ) ^ k := by rw [one_div, inv_pow, one_div]
-      rw [hhalf]
-      constructor
-      · have h1 : ((dyadicEnumZ ι (dyadicIdx F hmin k x) j : ℝ) + 1 / 2) / (2 : ℝ) ^ k - b₀ j ≥
-            ((dyadicEnumZ ι (dyadicIdx F hmin k x) j : ℝ) + 1 / 2) / (2 : ℝ) ^ k -
-              ((dyadicEnumZ ι (dyadicIdx F hmin k x) j : ℝ) + 1) / (2 : ℝ) ^ k := by
-          linarith [hbj.2]
-        have h2 : ((dyadicEnumZ ι (dyadicIdx F hmin k x) j : ℝ) + 1 / 2) / (2 : ℝ) ^ k -
-            ((dyadicEnumZ ι (dyadicIdx F hmin k x) j : ℝ) + 1) / (2 : ℝ) ^ k =
-            -(1 / 2) / (2 : ℝ) ^ k := by ring
-        have h3 : -(1 / (2 : ℝ) ^ k) ≤ -(1 / 2) / (2 : ℝ) ^ k := by
-          rw [neg_div, neg_le_neg_iff]
-          exact div_le_div_of_nonneg_right (by norm_num) h2pos.le
-        linarith
-      · have h1 : ((dyadicEnumZ ι (dyadicIdx F hmin k x) j : ℝ) + 1 / 2) / (2 : ℝ) ^ k - b₀ j ≤
-            ((dyadicEnumZ ι (dyadicIdx F hmin k x) j : ℝ) + 1 / 2) / (2 : ℝ) ^ k -
-              (dyadicEnumZ ι (dyadicIdx F hmin k x) j : ℝ) / (2 : ℝ) ^ k := by
-          linarith [hbj.1]
-        have h2 : ((dyadicEnumZ ι (dyadicIdx F hmin k x) j : ℝ) + 1 / 2) / (2 : ℝ) ^ k -
-            (dyadicEnumZ ι (dyadicIdx F hmin k x) j : ℝ) / (2 : ℝ) ^ k =
-            (1 / 2) / (2 : ℝ) ^ k := by ring
-        have h3 : (1 / 2) / (2 : ℝ) ^ k ≤ 1 / (2 : ℝ) ^ k :=
-          div_le_div_of_nonneg_right (by norm_num) h2pos.le
-        linarith
-    exact hdist.trans_lt (hN k hk)
-  rw [dyadicSelMin, htend.limUnder_eq]
-  exact hb₀min b'
-
-end DyadicSelection
-
 /-! ### Borel measurable pseudo-true coefficient `measBetaStar` -/
 
 section MeasBetaStar
@@ -605,34 +333,21 @@ lemma exists_popJS0_min (hn : 0 < n) (β0 : Fin p → ℝ) (XS : Fin n → suppO
   exact hb b'
 
 /-- Borel measurable selection of global minimizers of `E₀[J_{S₀}]` as a function of the
-active-column submatrix `XS ∈ ℝ^{n × S₀}` (and `0` if `n = 0`). -/
+active-column submatrix `XS ∈ ℝ^{n × S₀}`. -/
 noncomputable def measBetaStar (β0 : Fin p → ℝ) (XS : Matrix (Fin n) (suppOf β0) ℝ) :
     suppOf β0 → ℝ :=
-  if hn : 0 < n then
-    dyadicSelMin (popJS0 s (n := n) β0) (exists_popJS0_min s hn β0) XS
-  else 0
+  dyadicSelMin (popJS0 s (n := n) β0 XS)
 
 /-- `measBetaStar` is Borel measurable as a function of `XS`.
 
 Status: proved. -/
 theorem measurable_measBetaStar (β0 : Fin p → ℝ) :
     Measurable (measBetaStar s (n := n) β0) := by
-  by_cases hn : 0 < n
-  · have hdef : measBetaStar s (n := n) β0 =
-        dyadicSelMin (popJS0 s (n := n) β0) (exists_popJS0_min s hn β0) ∘
-          (fun XS : Matrix (Fin n) (suppOf β0) ℝ ↦ (XS : Fin n → suppOf β0 → ℝ)) := by
-      funext XS; unfold measBetaStar; rw [dite_eq_left hn]; rfl
-    rw [hdef]
-    have hcast : Measurable (fun XS : Matrix (Fin n) (suppOf β0) ℝ ↦
-        (XS : Fin n → suppOf β0 → ℝ)) :=
-      measurable_pi_iff.mpr fun i ↦ measurable_pi_iff.mpr fun j ↦
-        Matrix.measurable_apply (i := i) (j := j)
-    exact (measurable_dyadicSelMin (continuous_popJS0 s β0)
-      (exists_popJS0_min s hn β0)).comp hcast
-  · have hdef : measBetaStar s (n := n) β0 = fun _ ↦ 0 := by
-      funext XS; unfold measBetaStar; rw [dite_eq_right hn]
-    rw [hdef]
-    exact measurable_const
+  have hcast : Measurable (fun XS : Matrix (Fin n) (suppOf β0) ℝ ↦
+      (XS : Fin n → suppOf β0 → ℝ)) :=
+    measurable_pi_iff.mpr fun i ↦ measurable_pi_iff.mpr fun j ↦
+      Matrix.measurable_apply (i := i) (j := j)
+  exact (measurable_dyadicSelMin (continuous_popJS0 s β0)).comp hcast
 
 /-- For `n ≥ 1`, `measBetaStar` is a global minimizer of `E₀[J_{S₀}]`.
 
@@ -642,9 +357,13 @@ theorem measBetaStar_isMin (hn : 0 < n) (β0 : Fin p → ℝ) (X : Matrix (Fin n
     s.popJ ⟨X, β0⟩ (suppOf β0) (measBetaStar s β0 (colSubmatrix X (suppOf β0))) ≤
       s.popJ ⟨X, β0⟩ (suppOf β0) b' := by
   unfold measBetaStar
-  rw [dite_eq_left hn, ← popJS0_eq_popJ s hn β0 X, ← popJS0_eq_popJ s hn β0 X]
-  exact dyadicSelMin_isMin (continuous_popJS0 s β0) (exists_popJS0_min s hn β0)
-    (colSubmatrix X (suppOf β0)) b'
+  rw [← popJS0_eq_popJ s hn β0 X, ← popJS0_eq_popJ s hn β0 X]
+  have hcont : Continuous (popJS0 s β0 (colSubmatrix X (suppOf β0))) := by
+    have h : ∀ (F : (Fin n → suppOf β0 → ℝ) → (suppOf β0 → ℝ) → ℝ),
+        Continuous (Function.uncurry F) → ∀ XS, Continuous (F XS) :=
+      fun _ hF _ ↦ hF.comp (continuous_const.prodMk continuous_id)
+    exact h _ (continuous_popJS0 s β0) (colSubmatrix X (suppOf β0))
+  exact dyadicSelMin_isMin hcont (exists_popJS0_min s hn β0 _) b'
 
 /-- Whenever `E₀[J_{S₀}]` has a unique global minimizer, `measBetaStar` equals `Scales.betaStar`.
 

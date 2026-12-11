@@ -3,6 +3,7 @@ import BayesEIVR.StdGauss
 import BayesEIVR.Criterion
 import BayesEIVR.Linalg
 import BayesEIVR.MatrixNorms
+import BayesEIVR.MeasSelect
 import BayesEIVR.Det
 import BayesEIVR.OneDim
 import BayesEIVR.Gaussian

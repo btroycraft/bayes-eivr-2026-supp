@@ -40,6 +40,9 @@ Build: `lake build` (first build of Mathlib's cache takes a few minutes; later b
   matrices; every part of the library uses them (`noiseLaw` is `stdGauss ⊗ stdGaussMat`).
 - `opNormRect` and `sMinRect` (`MatrixNorms.lean`) are the operator norm and smallest singular value of a rectangular
   matrix, with `opNormRect_eq_iSup_mulVec`, `opNormRect_eq_sqrt_lamMax` and `sMinRect_eq_sqrt_lamMin`.
+- `dyadicSelMin` (`MeasSelect.lean`) is the one measurable selection of a global minimizer (nested dyadic bisection;
+  `measurable_dyadicSelMin`, `dyadicSelMin_isMin`, `dyadicSelMin_eq_of_unique`). `leakMin` (App D) and `measBetaStar`
+  (App I) are defined through it.
 
 ## Departures from the paper
 
@@ -93,7 +96,7 @@ Build: `lake build` (first build of Mathlib's cache takes a few minutes; later b
   restricted to any finite class containing `S₀` and `U`. "For all large `n`" is only `|S₀| ≥ 1` (A1).
 - `appD:lem:leak` (`AppD/Leak.lean`, `SuperAux4`-`SuperAux6`): conditioning on `(ε, E_{S₀})` is Tonelli's theorem after
   a measure-preserving split of the noise at column `j` (`leakColSplit`); `b̂_{S₀}` is replaced on `𝓔_L` by a measurable
-  minimizer `leakMin` (limit of first rational near-minimizers), so no Borel selection theorem is needed; the bounds
+  minimizer `leakMin` (the shared dyadic selection of `MeasSelect.lean`), so no Borel selection theorem is needed; the bounds
   are on outer measure. The chi-square tail of `‖E_{S₀}ᵀX_{0,j}‖` is proved through orthonormal noise forms
   (`leakMapOrth`). The bound on `L̄²` uses `np ≥ 2`.
 - `appD:thm:addsum` (`AppD/Addsum.lean`, `AddsumAux1`-`AddsumAux15`): `Ω` uses the real-valued `gainExp` for `φ` (equal
