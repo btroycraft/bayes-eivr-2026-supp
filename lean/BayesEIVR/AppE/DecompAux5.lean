@@ -5,16 +5,14 @@ import BayesEIVR.AppE.DecompAux4
 
 Paper: Appendix E, Lemma `appE:lem:decomp`(c), first claim, and the first paragraph of the proof
 of (c): `z_e ∼ N(0, (1 + αω‖β⋆‖²)q⋆)`, `‖e⋆‖²/(1 + αω‖β⋆‖²) ∼ χ²_n` and `𝐚 = Σ⋆^{1/2}𝐳`, so that
-`P₀{𝓔_G(x)ᶜ} ≤ 5e^{-x}`.
+`P₀{𝓔_G(x)ᶜ} ≤ 4e^{-x}`.
 
 Definitions: `𝓔_G(x)` is `eventG`.
 
-Results: `eventG_compl_le` (`P₀{𝓔_G(x)ᶜ} ≤ 5e^{-x}` for `x > 0`, on outer measure),
+Results: `eventG_compl_le` (`P₀{𝓔_G(x)ᶜ} ≤ 4e^{-x}` for `x > 0`, on outer measure),
 `measurableSet_eventG`.
 
-Departures. The three bounds of the paper come with probabilities `2e^{-x}`, `2e^{-x}`, `e^{-x}`;
-the Gaussian tail used here gives `e^{-x}` for the first (`noiseLaw_lin_tail`), so the total is
-`4e^{-x} ≤ 5e^{-x}`. In place of `𝐚 = Σ⋆^{1/2}𝐳` the representation `𝐚 ∼ F𝐳` with `FFᵀ = Σ⋆`,
+Departures. In place of `𝐚 = Σ⋆^{1/2}𝐳` the representation `𝐚 ∼ F𝐳` with `FFᵀ = Σ⋆`,
 `‖Fz‖ ≤ ‖z‖` is used (`law_abold`, `sqNorm_decF_mulVec_le`). The bound holds for every `x > 0`
 (the paper's `x ≤ n` is not needed here) and `n ≥ 1`.
 
@@ -215,11 +213,11 @@ lemma abold_tail (hn : 0 < n) {x : ℝ} (hx : 0 < x) :
         nlinarith
     _ ≤ ENNReal.ofReal (Real.exp (-x)) := pi_std_chiSq_upper hkpos hx
 
-/-- Lemma `appE:lem:decomp`(c), first claim: for `x > 0`, `P₀{𝓔_G(x)ᶜ} ≤ 5e^{-x}`.
+/-- Lemma `appE:lem:decomp`(c), first claim: for `x > 0`, `P₀{𝓔_G(x)ᶜ} ≤ 4e^{-x}`.
 
 Status: proved. -/
 theorem eventG_compl_le (hn : 0 < n) {x : ℝ} (hx : 0 < x) :
-    noiseLaw n p (s.eventG θ x)ᶜ ≤ ENNReal.ofReal (5 * Real.exp (-x)) := by
+    noiseLaw n p (s.eventG θ x)ᶜ ≤ ENNReal.ofReal (4 * Real.exp (-x)) := by
   have hsub : (s.eventG θ x)ᶜ ⊆
       ({ω | √(2 * s.decVar θ * s.qStar θ * x) < |s.zE θ ω|} ∪
         {ω | s.decVar θ * (2 * √x + 2 * x / √(n : ℝ)) < |s.chiE θ ω|}) ∪
@@ -242,7 +240,6 @@ theorem eventG_compl_le (hn : 0 < n) {x : ℝ} (hx : 0 < x) :
     _ = ENNReal.ofReal (4 * Real.exp (-x)) := by
         rw [← ENNReal.ofReal_add he (by positivity), ← ENNReal.ofReal_add (by positivity) he]
         ring_nf
-    _ ≤ ENNReal.ofReal (5 * Real.exp (-x)) := ENNReal.ofReal_le_ofReal (by linarith)
 
 end Scales
 

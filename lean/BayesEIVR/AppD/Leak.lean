@@ -10,8 +10,8 @@ Definitions: the envelope `L̄` (`Scales.Lbar`), the event `𝓔_L` (`Scales.lea
 `b̂_{S₀} = bhat`.
 
 Results: the deterministic bound on `𝓔_L` outside the two exceptional events of the proof
-(`leak_bound_det`); `P₀{𝓔_biasᶜ} ≤ 2/n` at a fixed `n` (`leak_prob`); for the problem sequence
-(`Problem.leak`): `P₀{𝓔_biasᶜ} ≤ 2/n` and `𝓔₀ ⊆ 𝓔_L` for all large `n`, and
+(`leak_bound_det`); `P₀{𝓔_biasᶜ} ≤ 3/(2n)` at a fixed `n` (`leak_prob`); for the problem
+sequence (`Problem.leak`): `P₀{𝓔_biasᶜ} ≤ 3/(2n)` and `𝓔₀ ⊆ 𝓔_L` for all large `n`, and
 `L̄² ≤ C{ϑ² + (|S₀| + log(np))/n}` with the explicit `C = leakC`.
 
 Departures from the paper.
@@ -21,9 +21,9 @@ Departures from the paper.
   `leakMin` (file `SuperAux5`), which equals `b̂_{S₀}` on `𝓔_L`. The paper's "Borel selection" is
   not needed. Probabilities of the non-measurable events are outer-measure bounds, as for
   `baseEvent_compl_le`.
-* The Gaussian tail is applied at level `log(2n(p - |S₀|))`, which gives `1/(2n(p - |S₀|))` for the
-  third term; the total bound `3/(2n)` is stated as `2/n`. When `n(p - |S₀|) = 1` the chi-square
-  level `log(n(p - |S₀|))` is `0` and the bound `1` is used.
+* The Gaussian tail is applied at level `log(2n(p - |S₀|))`, which gives `1/(2n(p - |S₀|))` for
+  the third term, totaling `3/(2n)`. When `n(p - |S₀|) = 1` the chi-square level
+  `log(n(p - |S₀|))` is `0` and the bound `1` is used.
 * The fixed-`n` probability bound assumes `G_{jj} ≤ τ_x² + κ` and
   `|G_{j,S₀}x| ≤ ϑ‖x‖` for `j ∉ S₀` (consequences of D1 and of the definition of `ϑ` when
   `s̄ ≥ 1`), `|S₀| ≥ 1` and `|S₀| < p`; the problem version derives them from A1 and D1.
@@ -210,9 +210,9 @@ theorem leak_bound_det (hn : 0 < n) {θ : Truth n p} {sbar : ℕ} {B κ ε₀ r 
 
 set_option maxHeartbeats 1000000 in
 -- the union bound over the inactive columns
-/-- Lemma `appD:lem:leak`, probability bound at a fixed `n`: `P₀{𝓔_biasᶜ} ≤ 2/n` (in fact
-`≤ 3/(2n)`), when `n ≥ 1`, `1 ≤ |S₀| < p`, `G_{jj} ≤ τ_x² + κ` and `|G_{j,S₀}x| ≤ ϑ‖x‖` for every
-`j ∉ S₀`. The bound is on the outer measure; no measurability of `𝓔_bias` is needed.
+/-- Lemma `appD:lem:leak`, probability bound at a fixed `n`: `P₀{𝓔_biasᶜ} ≤ 3/(2n)`, when
+`n ≥ 1`, `1 ≤ |S₀| < p`, `G_{jj} ≤ τ_x² + κ` and `|G_{j,S₀}x| ≤ ϑ‖x‖` for every `j ∉ S₀`.
+The bound is on the outer measure; no measurability of `𝓔_bias` is needed.
 
 Status: proved. -/
 theorem leak_prob (hn : 0 < n) {θ : Truth n p} {sbar : ℕ} {B κ ε₀ r : ℝ} (hε₀ : 0 < ε₀)
@@ -220,7 +220,7 @@ theorem leak_prob (hn : 0 < n) {θ : Truth n p} {sbar : ℕ} {B κ ε₀ r : ℝ
     (hG : ∀ j ∉ θ.supp, θ.G s j j ≤ s.τx ^ 2 + κ)
     (hϑ : ∀ j ∉ θ.supp, ∀ x : θ.supp → ℝ,
       |∑ l : θ.supp, θ.G s j l * x l| ≤ θ.crossCorr s sbar * √(sqNorm x)) :
-    noiseLaw n p (s.leakEbias θ sbar B κ ε₀ r)ᶜ ≤ ENNReal.ofReal (2 / n) := by
+    noiseLaw n p (s.leakEbias θ sbar B κ ε₀ r)ᶜ ≤ ENNReal.ofReal (3 / (2 * n)) := by
   set S0 := θ.supp with hS0def
   have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
   have hps : (1 : ℝ) ≤ (p : ℝ) - S0.card := by
@@ -281,15 +281,13 @@ theorem leak_prob (hn : 0 < n) {θ : Truth n p} {sbar : ℕ} {B κ ε₀ r : ℝ
         rw [Finset.sum_const, nsmul_eq_mul, ← ENNReal.ofReal_add (by positivity)
           (by positivity), Finset.card_compl, Fintype.card_fin,
           ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _), Nat.cast_sub hp.le]
-    _ ≤ ENNReal.ofReal (2 / n) := by
-        refine ENNReal.ofReal_le_ofReal ?_
+    _ = ENNReal.ofReal (3 / (2 * n)) := by
+        congr 1
         rw [hNdef]
         have hn0 : (0 : ℝ) < n := by linarith
         have hps0 : (0 : ℝ) < (p : ℝ) - S0.card := by linarith
-        rw [show ((p : ℝ) - S0.card) * (1 / (n * ((p : ℝ) - S0.card))
-            + 1 / (2 * (n * ((p : ℝ) - S0.card)))) = 3 / (2 * n) by field_simp; ring]
-        rw [div_le_div_iff₀ (by positivity) hn0]
-        nlinarith
+        field_simp
+        ring
 
 /-- D1 bounds the diagonal of `G` off `S₀`: `G_{jj} ≤ τ_x² + κ` for `j ∉ S₀` when `s̄ ≥ 1`. -/
 lemma leak_hG {θ : Truth n p} {sbar : ℕ} {κ : ℝ} (hsbar : 1 ≤ sbar)
@@ -465,7 +463,7 @@ variable {P : Problem} {s : Scales}
 
 /-- Lemma `appD:lem:leak` (Size of the realized score bias), for the problem sequence. Assume
 A1, A2, C1, Condition `cond:calibration` and E1. Then for all large `n`:
-`P₀{𝓔_biasᶜ} ≤ 2/n`; `𝓔₀ ⊆ 𝓔_L` (`𝓔₀` the base event at `x = log n`); and
+`P₀{𝓔_biasᶜ} ≤ 3/(2n)`; `𝓔₀ ⊆ 𝓔_L` (`𝓔₀` the base event at `x = log n`); and
 `L̄² ≤ C{ϑ² + (|S₀| + log(np))/n}` with `C = leakC`. The first claim uses only A1 and D1, the
 last only A1 and `κ ≥ 0`.
 
@@ -473,7 +471,7 @@ Status: proved. -/
 theorem leak (hA1 : P.A1) (hA2 : P.A2) {B κ ε₀ r r₃ CF : ℝ} {δD : ℕ → ℝ} (hC1 : P.C1 B)
     (hcal : P.Calibration s B κ ε₀ r r₃ δD) (hE1 : P.E1 s CF) :
     (∀ᶠ n in atTop, noiseLaw n (P.p n) (s.leakEbias (P.θ n) (P.sbar n) B κ ε₀ r)ᶜ ≤
-      ENNReal.ofReal (2 / n)) ∧
+      ENNReal.ofReal (3 / (2 * n))) ∧
     (∀ᶠ n in atTop, s.baseEvent (P.θ n) (P.sbar n) κ B (Real.log n) ⊆
       s.leakEL (P.θ n) B κ ε₀ r) ∧
     ∀ᶠ n in atTop, s.Lbar (P.θ n) (P.sbar n) B κ ε₀ r ^ 2 ≤

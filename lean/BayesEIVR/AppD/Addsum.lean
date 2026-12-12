@@ -504,13 +504,13 @@ theorem addsum (s : Scales) (B κ ε₀ r r₃ CF : ℝ) :
                 (s.leakEbias (P.θ n) (P.sbar n) B κ ε₀ r)ᶜ) := measure_mono hsub
       _ ≤ ENNReal.ofReal (72 / n) + ENNReal.ofReal (1 / (2 * n)) +
           ENNReal.ofReal (Real.exp (-gainLevel n)) + ENNReal.ofReal (Real.exp (-y)) +
-            ENNReal.ofReal (2 / n) := by
+            ENNReal.ofReal (3 / (2 * n)) := by
         refine (measure_union_le _ _).trans (add_le_add ?_ hbias)
         refine (measure_union_le _ _).trans (add_le_add ?_ h3)
         refine (measure_union_le _ _).trans (add_le_add ?_ h2)
         exact (measure_union_le _ _).trans (add_le_add hb h1)
       _ = ENNReal.ofReal (72 / n + 1 / (2 * n) + Real.exp (-gainLevel n) + Real.exp (-y) +
-            2 / n) := by
+            3 / (2 * n)) := by
         rw [ENNReal.ofReal_add (by positivity) (by positivity),
           ENNReal.ofReal_add (by positivity) (by positivity),
           ENNReal.ofReal_add (by positivity) (by positivity),
@@ -520,7 +520,7 @@ theorem addsum (s : Scales) (B κ ε₀ r r₃ CF : ℝ) :
         rw [hy]
         have e1 : 72 / (n : ℝ) = 72 * (1 / n) := by ring
         have e2 : 1 / (2 * (n : ℝ)) = 1 / 2 * (1 / n) := by field_simp
-        have e3 : 2 / (n : ℝ) = 2 * (1 / n) := by ring
+        have e3 : 3 / (2 * (n : ℝ)) = 3 / 2 * (1 / n) := by field_simp
         rw [e1, e2, e3]
         have hΩ0 := Real.exp_pos (-Ω / 2)
         have hc0 := Real.exp_pos (c₅ / 2)

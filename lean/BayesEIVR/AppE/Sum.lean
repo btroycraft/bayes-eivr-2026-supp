@@ -148,6 +148,7 @@ theorem omission_sum (s : Scales) (B κ ε₀ r r₃ CF : ℝ) :
       ← ENNReal.ofReal_add (by positivity) (by positivity)]
     apply ENNReal.ofReal_le_ofReal
     have := Real.exp_pos (-√(P.W s n) / 2)
+    have h1 : 0 < 1 / Real.log n := by positivity
     have e : (177 : ℝ) / Real.log n = 177 * (1 / Real.log n) := by ring
     rw [e]
     linarith

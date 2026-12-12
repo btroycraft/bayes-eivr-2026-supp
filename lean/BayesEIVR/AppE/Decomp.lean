@@ -23,7 +23,7 @@ Lemma `appE:lem:decomp`.
   with `FFᵀ = Σ⋆`, `law_abold`); `𝐚` independent of `e⋆` (`indep_eStar_abold`; joint law
   `law_pair`); `ξ^G ∼ N(0, v(β⋆)²Ψ⋆)` (`isCentGauss_xiG`); `𝐮^G ∼ N(0, H⁻¹Ψ⋆H⁻¹)`
   (`isCentGauss_uG`, and for each `t`, `tᵀ𝐮^G ∼ N(0, tᵀH⁻¹Ψ⋆H⁻¹t)`, `law_lin_uG`).
-- (c) `eventG_compl_le`: `P₀{𝓔_G(x)ᶜ} ≤ 5e^{-x}`; `Problem.decomp_c`: for all large `n`, for every
+- (c) `eventG_compl_le`: `P₀{𝓔_G(x)ᶜ} ≤ 4e^{-x}`; `Problem.decomp_c`: for all large `n`, for every
   `x ∈ (0, n]`, on `𝓔₀ ∩ 𝓔_G(x)`, `‖𝐮 - 𝐮^G‖ ≤ c₂(x^{1/2} + x/n^{1/2} + (|S₀| + log n)/n^{1/2})`
   with the explicit constant `c₂ = decompC2 B κ ε₀ r`. The deterministic step at a fixed `n` is
   `decomp_c_core`.
@@ -43,8 +43,8 @@ Departures.
 - (b): the conditioning on `e⋆` is a measure-preserving orthogonal (Householder) rotation of each
   noise row followed by Tonelli's theorem; `Σ⋆^{1/2}` is replaced by `F = I - γbbᵀ`,
   `FFᵀ = Σ⋆`. All laws assume `n ≥ 1`.
-- (c): the three bounds have probabilities `e^{-x}`, `2e^{-x}`, `e^{-x}` (total
-  `4e^{-x} ≤ 5e^{-x}`); the probability bound holds for all `x > 0`. The deterministic bound
+- (c): the three bounds have probabilities `e^{-x}`, `2e^{-x}`, `e^{-x}` (total `4e^{-x}`); the
+  probability bound holds for all `x > 0`. The deterministic bound
   uses `H ⪰ 2λ₋I` (from D2 through `identification`) and `‖𝐚‖ ≤ 3n^{1/2}` in place of
   `(1 + √2)n^{1/2}`. Its "for all large `n`" threshold is that of `Problem.dir_a` together with
   `|S₀| ≤ n` (A1), independent of `x`.

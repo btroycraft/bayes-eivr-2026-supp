@@ -258,7 +258,10 @@ theorem capped {B κ ε₀ r r₃ CF ε : ℝ} {δD εadd : ℕ → ℝ}
       ∀ δ > 0, Tendsto (fun n ↦ noiseLaw n (P.p n)
         {ω | s.posterior (s.data (P.θ n) ω) (P.πn n)
           (capClass (P.p n) (P.sbar n)) (P.θ n).supp < 1 - δ}) atTop (𝓝 0) := by
-  obtain ⟨hcount, -, hmax⟩ := P.count s hA1 hC1 hcal hB1.1 hC2
+  have hcal' := hcal
+  obtain ⟨hε₀, -, hr, -, hD1, hD23⟩ := hcal'
+  obtain ⟨hcount, -, hmax⟩ :=
+    P.count s hA1 hC1 hε₀ hr hD1 (hD23.mono fun _ h ↦ h.1) hB1.1 hC2
   exact P.capped_grouped s (ε := ε / 2) (P.countGrouping s B κ ε₀ r ε) hA1 hA2 hB1 hB2 hB3
     hslack hB4 hC1 hcal hE1 hE2 hE3 (by linarith [hC2.1]) (by linarith [hC2.2.1]) hmax
     (hcount.mono fun _ h ↦ h.1)

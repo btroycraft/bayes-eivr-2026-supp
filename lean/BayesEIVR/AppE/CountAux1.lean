@@ -35,10 +35,10 @@ Departures.
   the fixed constants; this is stronger than the paper's `log |𝒫_k| ≤ log log n + O_ε(1)`,
   which is also stated. The lower bound `ν_O ≥ C₁` of the paper's proof is not needed (the ratio
   grid is arithmetic).
-- Only the standing assumptions that are used are hypotheses: A1, C1 and the calibration
-  condition (through D1, the radius condition and D2, for Lemma `appC:lem:sandwich`); A2, D3 and
-  E1 are not used. The fixed-`n` form `Scales.count_fixed` needs only `w > 0`,
-  `log |S₀| ≤ 2w` (which follows from `|S₀| ≤ n` and `Λ ≥ 0`) and C2 at that `n`.
+- Only the hypotheses that are used are assumed: A1, C1, D1, D2 (with `ε₀ > 0` and the radius
+  condition, for Lemma `appC:lem:sandwich`), `Λ ≥ 0` and C2; A2, D3 and E1 are not assumed. The
+  fixed-`n` form `Scales.count_fixed` needs only `w > 0`, `log |S₀| ≤ 2w` (which follows from
+  `|S₀| ≤ n` and `Λ ≥ 0`) and C2 at that `n`.
 - `Problem.count` gives the grouping explicitly (`Problem.countGrouping`) rather than as an
   existential; the bound on `|𝒫_k|` holds for all large `n`.
 -/
@@ -415,29 +415,30 @@ variable (P : Problem) (s : Scales)
 noncomputable def countGrouping (B κ ε₀ r ε : ℝ) (n : ℕ) : Finset (Fin (P.p n)) → ℕ × ℕ :=
   s.countLabel (P.θ n) (P.W s n) B κ ε₀ r ε
 
-/-- Corollary `appE:cor:count` (Counting form of the omission rate). Assume A1, C1, the
-calibration condition, `Λ ≥ 0` for all large `n`, and C2 with its fixed `ε ∈ (0, 1]`. Then the
-grouping `countGrouping` satisfies, for all large `n`, the grouped omission rate
-`appE:eq:grouped` with `ε/2` in place of `ε`, and `|𝒫_k| ≤ N` for every `k`, where
+/-- Corollary `appE:cor:count` (Counting form of the omission rate). Assume A1, C1, D1, D2 (with
+`ε₀ > 0` and the radius condition `appC:eq:radius`), `Λ ≥ 0` for all large `n`, and C2 with its
+fixed `ε ∈ (0, 1]`. Then the grouping `countGrouping` satisfies, for all large `n`, the grouped
+omission rate `appE:eq:grouped` with `ε/2` in place of `ε`, and `|𝒫_k| ≤ N` for every `k`, where
 `N = countN` depends only on `ε` and the fixed constants. Consequently, for all large `n`,
 `max_k log |𝒫_k| ≤ log log n + log N`, and `max_k log |𝒫_k| = o(W)`.
 
 Status: proved. -/
-theorem count {B κ ε₀ r r₃ ε : ℝ} {δD : ℕ → ℝ} (hA1 : P.A1) (hC1 : P.C1 B)
-    (hcal : P.Calibration s B κ ε₀ r r₃ δD) (hΛ : ∀ᶠ n in atTop, 0 ≤ s.Λ (P.πn n))
-    (hC2 : P.C2 s ε) :
+theorem count {B κ ε₀ r ε : ℝ} {δD : ℕ → ℝ} (hA1 : P.A1) (hC1 : P.C1 B)
+    (hε₀ : 0 < ε₀) (hr : s.RadiusCond B r) (hD1 : P.D1 s κ δD)
+    (hD2 : ∀ᶠ n in atTop, s.D2 (P.θ n) B κ ε₀ (δD n) r)
+    (hΛ : ∀ᶠ n in atTop, 0 ≤ s.Λ (P.πn n)) (hC2 : P.C2 s ε) :
     (∀ᶠ n in atTop, s.GroupedAt (P.θ n) (P.W s n) (ε / 2) (P.countGrouping s B κ ε₀ r ε n) ∧
       ∀ k, (P.θ n).numGroups (P.countGrouping s B κ ε₀ r ε n) k ≤ s.countN B κ ε₀ r ε) ∧
     (∀ᶠ n in atTop, (P.θ n).maxLogGroups (P.countGrouping s B κ ε₀ r ε n) ≤
       Real.log (Real.log n) + Real.log (s.countN B κ ε₀ r ε)) ∧
     (fun n ↦ (P.θ n).maxLogGroups (P.countGrouping s B κ ε₀ r ε n)) =o[atTop] P.W s := by
-  obtain ⟨hε₀, -, hr, -, ⟨hκ, hD1⟩, hD23⟩ := hcal
+  obtain ⟨hκ, hD1'⟩ := hD1
   obtain ⟨hε, hε1, hC2ev⟩ := hC2
   have hmain : ∀ᶠ n in atTop,
       s.GroupedAt (P.θ n) (P.W s n) (ε / 2) (P.countGrouping s B κ ε₀ r ε n) ∧
         ∀ k, (P.θ n).numGroups (P.countGrouping s B κ ε₀ r ε n) k ≤ s.countN B κ ε₀ r ε := by
-    filter_upwards [hA1.1, hC1, hD1, hD23, hΛ, hC2ev, eventually_ge_atTop 2]
-      with n hA hB hD hD2 hΛn hC2n hn2
+    filter_upwards [hA1.1, hC1, hD1', hD2, hΛ, hC2ev, eventually_ge_atTop 2]
+      with n hA hB hD hD2n hΛn hC2n hn2
     obtain ⟨h1, -, -, h4⟩ := hA
     have hn : 0 < n := by omega
     have hlogn : 0 < Real.log n := Real.log_pos (by exact_mod_cast hn2)
@@ -451,7 +452,7 @@ theorem count {B κ ε₀ r r₃ ε : ℝ} {δD : ℕ → ℝ} (hA1 : P.A1) (hC1
     have hlog : Real.log (P.θ n).supp.card ≤ 2 * P.W s n := by
       refine (Real.log_le_log (by linarith) hsn').trans ?_
       unfold W; linarith
-    exact s.count_fixed (P.θ n) hn hB hκ hD.1 hD.2.1.le hD.2.2 hr hε₀ hD2.1 hε hε1 hw hlog hC2n
+    exact s.count_fixed (P.θ n) hn hB hκ hD.1 hD.2.1.le hD.2.2 hr hε₀ hD2n hε hε1 hw hlog hC2n
   refine ⟨hmain, ?_, ?_⟩
   · filter_upwards [hmain, eventually_ge_atTop 3] with n h hn3
     have he : Real.exp 1 ≤ n := by
