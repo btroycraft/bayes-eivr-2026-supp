@@ -2,15 +2,35 @@
 
 Supplement to *Posterior Support Recovery for Bayesian Linear Regression with Noisy Covariates*
 (B. Roycraft, Q. Vu, K. Khare, 2026). It contains the code and output of the simulation study (Section 5
-of the paper). A Lean formalization of results of the paper is planned for this repository.
+of the paper) and a Lean 4 formalization of the paper's results.
 
 ## Contents
 
 | Path | Description |
 |---|---|
+| `lean/` | Lean 4 formalization of the paper (library `BayesEIVR`); `lean/LEAN.md` maps each numbered result to its Lean declarations |
 | `sims/` | Simulation scripts, their helpers, and the committed output of each experiment |
 | `requirements.txt` | Python dependencies |
 | `LICENSE`, `NOTICE` | Apache License 2.0 and copyright notice |
+
+## Lean formalization
+
+Every theorem, proposition, lemma and corollary of the paper is stated and proved in `lean/`, in the same or a
+stronger form, with no `sorry` and no axioms beyond Lean's standard ones (`propext`, `Classical.choice`,
+`Quot.sound`). Apart from Mathlib, the library proves every external result it uses (for example the
+Prékopa–Leindler and Brascamp–Lieb inequalities, Gaussian concentration and Gordon's bounds on the singular values of
+a Gaussian matrix). `lean/LEAN.md` lists, for each numbered result of the paper, the Lean declarations that state and
+prove it, together with the conventions of the formalization and its remaining departures from the paper.
+
+The library uses Lean `v4.36.0` and Mathlib `v4.36.0` (pinned in `lean/lean-toolchain` and `lean/lake-manifest.json`).
+To check it, install Lean with `elan` and run, from `lean/`:
+
+```bash
+lake exe cache get
+lake build
+```
+
+`lake exe cache get` downloads compiled Mathlib; `lake build` then compiles and checks the library.
 
 ## Reproducing the simulations
 
