@@ -1273,7 +1273,7 @@ theorem gain_orders (hA1 : P.A1) (hA2 : P.A2) {B κ r ε₀ CF : ℝ} {δD : ℕ
         n * s.gain (P.θ n) (s.data (P.θ n) ω) A ≤ 2 * s.gainC1 B κ ε₀ r CF * (n * P.ρ n) := by
   obtain ⟨n0, hn0⟩ := hC1.exists
   have hB0 : 0 ≤ B := (Real.sqrt_nonneg _).trans hn0
-  obtain ⟨-, -, -, hεb⟩ := orders_b s hA1 hA2 (κ := κ) hε hB0
+  obtain ⟨-, -, hεb⟩ := orders_b s hA1 hA2 (κ := κ) hε hB0
   obtain ⟨hρ, -, hle⟩ := orders_a hA1 hA2
   have hεb4 := hεb.eventually (Iic_mem_nhds (by linarith [hr.1] : (0 : ℝ) < r / 4))
   have hρ4 : ∀ᶠ n in atTop, P.ρ n ≤ 1 / 4 :=

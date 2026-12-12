@@ -1326,7 +1326,7 @@ theorem fit (hA1 : P.A1) (hA2 : P.A2) {B κ r ε₀ : ℝ} {δD : ℕ → ℝ}
           s.v (s.bhat (s.data (P.θ n) ω) (P.θ n).supp) := by
   obtain ⟨n0, hn0⟩ := hC1.exists
   have hB0 : 0 ≤ B := (Real.sqrt_nonneg _).trans hn0
-  obtain ⟨-, -, -, hb⟩ := orders_b s hA1 hA2 (κ := κ) hε hB0
+  obtain ⟨-, -, hb⟩ := orders_b s hA1 hA2 (κ := κ) hε hB0
   have hsmall := hb.eventually (Iic_mem_nhds (by linarith [hr.1] : (0 : ℝ) < r / 4))
   filter_upwards [eventually_geoHyp hA1 hA2 hC1 hD1 hr hε hD2, hsmall] with n h hεb
   intro ω hω
@@ -1370,7 +1370,7 @@ theorem dir_a (hA1 : P.A1) (hA2 : P.A2) {B κ r ε₀ : ℝ} {δD : ℕ → ℝ}
         s.dirC1 B κ ε₀ * ((P.s0 n + Real.log n) / n) := by
   obtain ⟨n0, hn0⟩ := hC1.exists
   have hB0 : 0 ≤ B := (Real.sqrt_nonneg _).trans hn0
-  obtain ⟨-, -, -, hb⟩ := orders_b s hA1 hA2 (κ := κ) hε hB0
+  obtain ⟨-, -, hb⟩ := orders_b s hA1 hA2 (κ := κ) hε hB0
   obtain ⟨hρ, -, hle⟩ := orders_a hA1 hA2
   have hsmall := hb.eventually (Iic_mem_nhds (by linarith [hr.1] : (0 : ℝ) < r / 4))
   have hρ4 : ∀ᶠ n in atTop, P.ρ n ≤ 1 / 4 :=
@@ -1425,7 +1425,7 @@ theorem eventually_bhat_near (hA1 : P.A1) (hA2 : P.A2) {B κ r ε₀ CF η : ℝ
         √(sqNorm (s.bhat (s.data (P.θ n) ω) T - pad T (s.betaStar (P.θ n)))) ≤ η := by
   obtain ⟨n0, hn0⟩ := hC1.exists
   have hB0 : 0 ≤ B := (Real.sqrt_nonneg _).trans hn0
-  obtain ⟨-, -, hmom, -⟩ := orders_b s hA1 hA2 (κ := κ) hε hB0
+  obtain ⟨-, hmom, -⟩ := orders_b s hA1 hA2 (κ := κ) hε hB0
   obtain ⟨hρ, -, hle⟩ := orders_a hA1 hA2
   have hlam := s.lamMinus_pos hε B
   set c := max CF 0
@@ -1495,7 +1495,7 @@ theorem propK (hA1 : P.A1) (hA2 : P.A2) {B κ ε₀ r r₃ CF : ℝ} {δD : ℕ 
   have hD2 : ∀ᶠ n in atTop, s.D2 (P.θ n) B κ ε₀ (δD n) r := hD23.mono fun _ h ↦ h.1
   obtain ⟨n0, hn0⟩ := hC1.exists
   have hB0 : 0 ≤ B := (Real.sqrt_nonneg _).trans hn0
-  obtain ⟨-, -, hmom, -⟩ := orders_b s hA1 hA2 (κ := κ) hε hB0
+  obtain ⟨-, hmom, -⟩ := orders_b s hA1 hA2 (κ := κ) hε hB0
   have hω0 := s.ω_pos
   have hpos : 0 < ε₀ * s.α * s.τx ^ 2 / (4 * s.ω) := by
     have := s.α_pos; have := s.τx_pos; positivity

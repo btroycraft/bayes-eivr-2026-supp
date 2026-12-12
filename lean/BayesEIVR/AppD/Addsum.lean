@@ -364,7 +364,7 @@ theorem addsum (s : Scales) (B κ ε₀ r r₃ CF : ℝ) :
   have hD2 : ∀ᶠ n in atTop, s.D2 (P.θ n) B κ ε₀ (δD n) r := hD23.mono fun _ h ↦ h.1
   have hPhi := eventually_phiHyp hA1 hA2 hC1 hcal' hE1
   have hGeo := eventually_geoHyp hA1 hA2 hC1 hD1 hr hε hD2
-  obtain ⟨-, -, -, hεb0⟩ := orders_b s hA1 hA2 (κ := κ) hε hB0
+  obtain ⟨-, -, hεb0⟩ := orders_b s hA1 hA2 (κ := κ) hε hB0
   have hεbE : ∀ᶠ n in atTop, P.epsB s κ B ε₀ n ≤ r / 4 :=
     hεb0.eventually (Iic_mem_nhds (by linarith [hr.1]))
   have hφE := phibound hA1 hA2 hC1 hcal' hE1 hE2 hslack

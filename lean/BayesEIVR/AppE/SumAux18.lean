@@ -370,7 +370,7 @@ theorem osum_ctc_facts (hA1 : P.A1) (hA2 : P.A2) {B κ ε₀ r r₃ CF : ℝ} {�
   have hcg : 0 ≤ s.gainC1 B κ ε₀ r CF := s.gainC1_nonneg hε₀
   have hω := s.ω_pos
   obtain ⟨hρ, -, -⟩ := orders_a hA1 hA2
-  obtain ⟨-, -, hmom_lim, heb_lim⟩ := orders_b s hA1 hA2 (κ := κ) hε₀ hB0
+  obtain ⟨-, hmom_lim, heb_lim⟩ := orders_b s hA1 hA2 (κ := κ) hε₀ hB0
   have hΘ_lim := osum_epsTh_tendsto hA1 hA2 hB1
   have hϑ_lim := (P.window_a s hA1 hslack hB4).1
   obtain ⟨hεom_lim, -, hη_ev⟩ := osum_eta_facts (CF := CF) hA1 hA2 hB1 hE3 hB0 hε₀ hr.1 hD1.1
@@ -859,7 +859,7 @@ theorem osum_eventual (hA1 : P.A1) (hA2 : P.A2) {B κ ε₀ r r₃ CF : ℝ} {δ
   obtain ⟨hε₀, -, hr, -, hD1, -⟩ := hcal
   obtain ⟨n0, hn0⟩ := hC1.exists
   have hB0 : 0 ≤ B := (Real.sqrt_nonneg _).trans hn0
-  obtain ⟨-, -, -, hεb⟩ := orders_b s hA1 hA2 (κ := κ) hε₀ hB0
+  obtain ⟨-, -, hεb⟩ := orders_b s hA1 hA2 (κ := κ) hε₀ hB0
   have hεbE : ∀ᶠ n in atTop, P.epsB s κ B ε₀ n ≤ r / 4 :=
     hεb.eventually (Iic_mem_nhds (by linarith [hr.1]))
   have hΘt := osum_epsTh_tendsto hA1 hA2 hB1

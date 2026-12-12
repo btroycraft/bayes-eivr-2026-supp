@@ -1129,10 +1129,11 @@ namespace Scales
 
 variable (s : Scales)
 
-/-- Lemma `appC:lem:Dprime` (A sufficient condition for calibration). Assume C1 and D1 with a fixed
-`κ ≥ 0`, and let `r = rCal`, `r₃ = r3Cal`. There are `c₂ > 0` and `C`, depending only on the
-scales, `B` and `κ` (explicitly `c₂ = calThr`, `C = max C₂ C₃`), such that if eventually
-`‖(G_{S₀} - τ_x²I)β_{0,S₀}‖ ≤ c₂` and `δ_D ≤ c₂`, then for all large `n`: `δ_D < τ_x²`,
+/-- Lemma `appC:lem:Dprime` (A sufficient condition for calibration). Assume C1 and the band
+`(τ_x² - δ_D) I ⪯ G_U ⪯ (τ_x² + κ) I` of D1 with fixed `κ ≥ 0` and eventually `0 ≤ δ_D` (without
+assuming `δ_D < τ_x²`), and let `r = rCal`, `r₃ = r3Cal`. There are `c₂ > 0` and `C`, depending
+only on the scales, `B` and `κ` (explicitly `c₂ = calThr`, `C = max C₂ C₃`), such that if
+eventually `‖(G_{S₀} - τ_x²I)β_{0,S₀}‖ ≤ c₂` and `δ_D ≤ c₂`, then for all large `n`: `δ_D < τ_x²`,
 `appC:eq:D2a`–`appC:eq:D3` hold with `ε₀ = ½`, `λ_D ≥ ατ_x²/{4(1 + ωB²)}` and
 `h_D ≤ C(‖(G_{S₀} - τ_x²I)β_{0,S₀}‖ + 1/n)`; and Condition `cond:calibration` holds with
 `ε₀ = ½` and the radii `r`, `r₃`.
@@ -1141,7 +1142,11 @@ Departure: `0 ≤ B` is a hypothesis (C1 implies it), since `c₂` is chosen bef
 
 Status: proved. -/
 theorem calibration_of_small {B κ : ℝ} (hB0 : 0 ≤ B) (hκ : 0 ≤ κ) :
-    ∃ c₂ > 0, ∃ C : ℝ, ∀ (P : Problem) (δD : ℕ → ℝ), P.C1 B → P.D1 s κ δD →
+    ∃ c₂ > 0, ∃ C : ℝ, ∀ (P : Problem) (δD : ℕ → ℝ), P.C1 B →
+      (∀ᶠ n in atTop, 0 ≤ δD n ∧
+        ∀ U ∈ (P.θ n).calU (P.sbar n), ∀ v : Fin (P.p n) → ℝ, (∀ j ∉ U, v j = 0) →
+          (s.τx ^ 2 - δD n) * sqNorm v ≤ v ⬝ᵥ ((P.θ n).G s *ᵥ v) ∧
+            v ⬝ᵥ ((P.θ n).G s *ᵥ v) ≤ (s.τx ^ 2 + κ) * sqNorm v) →
       (∀ᶠ n in atTop, s.calErr (P.θ n) ≤ c₂ ∧ δD n ≤ c₂) →
       (∀ᶠ n in atTop, δD n < s.τx ^ 2 ∧
         s.D2a (P.θ n) B (1 / 2) (δD n) (s.rCal B κ) ∧
@@ -1168,7 +1173,7 @@ theorem calibration_of_small {B κ : ℝ} (hB0 : 0 ≤ B) (hκ : 0 ≤ κ) :
       (div_pos hm₂ (by positivity)))
     have : 0 < 1 + s.ω * B ^ 2 := by positivity
     positivity
-  refine ⟨s.calThr B κ, hthr, max (s.calC2 B) (s.calC3 B), fun P δD hC1 hD1 hsmall ↦ ?_⟩
+  refine ⟨s.calThr B κ, hthr, max (s.calC2 B) (s.calC3 B), fun P δD hC1 hband hsmall ↦ ?_⟩
   have hev : ∀ᶠ n in atTop, δD n < s.τx ^ 2 ∧
       s.D2a (P.θ n) B (1 / 2) (δD n) (s.rCal B κ) ∧
       s.D2b (P.θ n) B κ (1 / 2) (δD n) (s.rCal B κ) ∧
@@ -1180,8 +1185,8 @@ theorem calibration_of_small {B κ : ℝ} (hB0 : 0 ≤ B) (hκ : 0 ≤ κ) :
     have t1 := (tendsto_order.1 (tendsto_const_div_atTop_nhds_zero_nat
       (B ^ 2 / (2 * s.σ ^ 2 * s.τβ ^ 2)))).2 _ (by positivity : 0 < s.DeltaM B (s.rCal B κ) / 4)
     have t2 := (tendsto_order.1 (tendsto_const_div_atTop_nhds_zero_nat (s.calC3 B))).2 _ hm₂
-    filter_upwards [hC1, hD1.2, hsmall, t1, t2, eventually_gt_atTop 0] with n hB hD hs h1 h2 hn
-    obtain ⟨hδ0, -, hU⟩ := hD
+    filter_upwards [hC1, hband, hsmall, t1, t2, eventually_gt_atTop 0] with n hB hD hs h1 h2 hn
+    obtain ⟨hδ0, hU⟩ := hD
     have hS : (P.θ n).supp ∈ (P.θ n).calU (P.sbar n) :=
       Truth.mem_calU.mpr ⟨subset_refl _, by simp⟩
     have hs1 : B ^ 2 / (2 * n * s.σ ^ 2 * s.τβ ^ 2) ≤ s.DeltaM B (s.rCal B κ) / 4 := by
@@ -1198,6 +1203,9 @@ theorem calibration_of_small {B κ : ℝ} (hB0 : 0 ≤ B) (hκ : 0 ≤ κ) :
     have e : s.calC3 B / n = s.calC3 B * (1 / n) := by ring
     rw [e]
     linarith
+  have hD1 : P.D1 s κ δD := ⟨hκ, by
+    filter_upwards [hband, hev] with n hD h
+    exact ⟨hD.1, h.1, hD.2⟩⟩
   refine ⟨hev, by norm_num, by norm_num, hrad, h3, hD1, ?_⟩
   filter_upwards [hev, hC1] with n h hB
   exact ⟨⟨h.2.1, s.lamD_ge_of_D2b (P.θ n) hB hrad (by norm_num) h.2.2.1, h.2.2.2.1⟩,

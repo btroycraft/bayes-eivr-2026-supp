@@ -1496,8 +1496,8 @@ variable (P : Problem) (s : Scales)
 
 /-- Proposition `appC:prop:calibrated` (Variance ratios in a calibrated active block) for a
 problem sequence. Assume C1 (with `B`), Condition `cond:calibration` and `G_{S₀} = τ_x²I` for all
-large `n`. Then for all large `n`, `β⋆ = θ⋆β_{0,S₀}` with `θ⋆ ∈ (0, 1/ε₀]`; and there is a
-constant `C ≥ 0` (`calibC B ε₀`, not depending on `n` or `j`) such that, for all large `n`,
+large `n`. Then for all large `n`, `β⋆ = θ⋆β_{0,S₀}` with `θ⋆ ∈ (0, 1/ε₀]`; and with the explicit
+constant `C = calibC B ε₀` (depending only on the scales, `B` and `ε₀`), for all large `n`,
 `|d⋆ - αω| ≤ C/n` and `|ν_{{j}}² - V(‖β₀‖²)| ≤ C(β₀ⱼ² + 1/n)` for every `j ∈ S₀`.
 
 Status: proved. -/
@@ -1507,12 +1507,10 @@ theorem calibrated {B κ ε₀ r r₃ : ℝ} {δD : ℕ → ℝ} (hC1 : P.C1 B)
       s.τx ^ 2 • (1 : Matrix (P.θ n).supp (P.θ n).supp ℝ)) :
     (∀ᶠ n in atTop, ∃ t : ℝ, 0 < t ∧ t ≤ 1 / ε₀ ∧
       s.betaStar (P.θ n) = t • restr (P.θ n).supp (P.θ n).β0) ∧
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ n in atTop, |s.dStar (P.θ n) - s.α * s.ω| ≤ C / n ∧
+    ∀ᶠ n in atTop, |s.dStar (P.θ n) - s.α * s.ω| ≤ s.calibC B ε₀ / n ∧
       ∀ j : (P.θ n).supp, |s.nuSq (P.θ n) {(j : Fin (P.p n))} -
-        s.calVal (sqNorm (P.θ n).β0)| ≤ C * ((P.θ n).β0 j ^ 2 + 1 / n) := by
+        s.calVal (sqNorm (P.θ n).β0)| ≤ s.calibC B ε₀ * ((P.θ n).β0 j ^ 2 + 1 / n) := by
   obtain ⟨hε, -, hr, -, ⟨hκ, hD1⟩, hD23⟩ := hcal
-  obtain ⟨n0, hn0⟩ := hC1.exists
-  have hB0 : 0 ≤ B := (Real.sqrt_nonneg _).trans hn0
   have hev : ∀ᶠ n in atTop, ((∃ t : ℝ, 0 < t ∧ t ≤ 1 / ε₀ ∧
       s.betaStar (P.θ n) = t • restr (P.θ n).supp (P.θ n).β0) ∧
       |s.dStar (P.θ n) - s.α * s.ω| ≤ s.calibC B ε₀ / n ∧
@@ -1520,9 +1518,7 @@ theorem calibrated {B κ ε₀ r r₃ : ℝ} {δD : ℕ → ℝ} (hC1 : P.C1 B)
         s.calVal (sqNorm (P.θ n).β0)| ≤ s.calibC B ε₀ * ((P.θ n).β0 j ^ 2 + 1 / n)) := by
     filter_upwards [hC1, hD1, hD23, hG, eventually_ge_atTop 1] with n hB hd hD hGn hn
     exact s.calibrated_fixed (P.θ n) (by omega) hB hκ hd.1 hd.2.1.le hd.2.2 hr hε hD.1 hD.2 hGn
-  obtain ⟨hK, hCd, hCnu, hC7⟩ := s.calib_nonneg hB0 hε
-  refine ⟨hev.mono fun n h ↦ h.1, s.calibC B ε₀, ?_, hev.mono fun n h ↦ h.2⟩
-  unfold Scales.calibC; positivity
+  exact ⟨hev.mono fun n h ↦ h.1, hev.mono fun n h ↦ h.2⟩
 
 /-- Proposition `appC:prop:calibrated`, "bounded away from one": if `‖β₀‖ ≥ c > 0` for all large
 `n` (the paper's `liminf ‖β₀‖ > 0`), then `V(‖β₀‖²) ≤ 1 - η` for all large `n`, with
@@ -1582,9 +1578,10 @@ theorem nuSq_sub_calVal_tendsto {B κ ε₀ r r₃ : ℝ} {δD : ℕ → ℝ} (h
     (j : ∀ n, Fin (P.p n)) (hj : ∀ᶠ n in atTop, j n ∈ (P.θ n).supp)
     (hβ : Tendsto (fun n ↦ (P.θ n).β0 (j n)) atTop (𝓝 0)) :
     Tendsto (fun n ↦ s.nuSq (P.θ n) {j n} - s.calVal (sqNorm (P.θ n).β0)) atTop (𝓝 0) := by
-  obtain ⟨-, C, hC0, hev⟩ := P.calibrated s hC1 hcal hG
-  have hg : Tendsto (fun n : ℕ ↦ C * ((P.θ n).β0 (j n) ^ 2 + 1 / (n : ℝ))) atTop (𝓝 0) := by
-    have := ((hβ.pow 2).add tendsto_one_div_atTop_nhds_zero_nat).const_mul C
+  obtain ⟨-, hev⟩ := P.calibrated s hC1 hcal hG
+  have hg : Tendsto (fun n : ℕ ↦ s.calibC B ε₀ * ((P.θ n).β0 (j n) ^ 2 + 1 / (n : ℝ)))
+      atTop (𝓝 0) := by
+    have := ((hβ.pow 2).add tendsto_one_div_atTop_nhds_zero_nat).const_mul (s.calibC B ε₀)
     simpa using this
   refine squeeze_zero_norm' ?_ hg
   filter_upwards [hev, hj] with n hn hjn

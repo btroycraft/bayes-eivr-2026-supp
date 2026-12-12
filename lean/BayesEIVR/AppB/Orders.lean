@@ -12,7 +12,7 @@ contains `S₀`) and `ε_b = 2ω^{1/2} e_0(log n)/λ₋` (`Problem.epsB`), with
 `λ₋ = ε₀ α τ_x²/{4(1 + ωB²)}` (`Scales.lamMinus`). The tolerance `e_k(x)` is `Scales.tol` and the
 rate `ρ` is `Problem.ρ`.
 
-"`≲`" (at most a constant times) is stated with an explicit existential constant, and "for all
+"`≲`" (at most a constant times) is stated with the explicit constant `Scales.ordC`, and "for all
 large `n`" is `∀ᶠ n in atTop`. All three parts follow the paper's proof; the only inequality used
 from A1 at each large `n` is `1 ≤ |S₀| ≤ s̄ < p` with `|S₀| + s̄ ≤ n`, and `p - |S₀| → ∞` is not
 needed.
@@ -132,6 +132,11 @@ lemma tol_nonneg {n p : ℕ} (θ : Truth n p) {κ B x : ℝ} {k : ℕ} (hB : 0 �
   have hz := s.τz_pos
   unfold tol; positivity
 
+/-- The explicit constant of Lemma `appB:lem:orders`(b):
+`48(1 + 2ω^{1/2}/λ₋){1 + (τ_x² + κ)^{1/2}(B + τ_z⁻¹)}`. -/
+noncomputable def ordC (κ B ε₀ : ℝ) : ℝ :=
+  (1 + 2 * √s.ω / s.lamMinus ε₀ B) * (48 * (1 + √(s.τx ^ 2 + κ) * (B + s.τz⁻¹)))
+
 end Scales
 
 namespace Problem
@@ -241,19 +246,19 @@ lemma uval_div_le {n : ℕ} (hn : 1 ≤ n) (hL : 1 ≤ Real.log (Real.exp 1 * ((
   · apply div_nonneg _ hn'.le; linarith
   · rw [div_le_iff₀ hn']; linarith
 
-/-- Lemma `appB:lem:orders`(b). Under A1 and A2, for `ε₀ > 0` and `B ≥ 0` (and any `κ`), there is a
-constant `C` such that for all large `n`: `e_0(log n) + ε_b ≤ C {(|S₀| + log n)/n}^{1/2}`,
-`{(|S₀| + log n)/n}^{1/2} ≤ ρ^{1/2}` and `ε_mom ≤ C ρ^{1/2}`; moreover `ε_mom → 0` and `ε_b → 0`.
-The constant is `C = 48(1 + 2ω^{1/2}/λ₋){1 + (τ_x² + κ)^{1/2}(B + τ_z^{-1})}`. The paper assumes
-`κ ≥ 0` through D1; it is not used here.
+/-- Lemma `appB:lem:orders`(b). Under A1 and A2, for `ε₀ > 0` and `B ≥ 0` (and any `κ`), with the
+explicit constant `C = ordC κ B ε₀` (depending only on the scales and `κ, B, ε₀`), for all large
+`n`: `e_0(log n) + ε_b ≤ C {(|S₀| + log n)/n}^{1/2}`, `{(|S₀| + log n)/n}^{1/2} ≤ ρ^{1/2}` and
+`ε_mom ≤ C ρ^{1/2}`; moreover `ε_mom → 0` and `ε_b → 0`. The paper assumes `κ ≥ 0` through D1; it
+is not used here.
 
 Status: proved. -/
 theorem orders_b (hA1 : P.A1) (hA2 : P.A2) {ε₀ κ B : ℝ} (hε : 0 < ε₀) (hB : 0 ≤ B) :
-    ∃ C, (∀ᶠ n in atTop,
+    (∀ᶠ n in atTop,
         s.tol (P.θ n) κ B (Real.log n) 0 + P.epsB s κ B ε₀ n ≤
-          C * √((P.s0 n + Real.log n) / n) ∧
+          s.ordC κ B ε₀ * √((P.s0 n + Real.log n) / n) ∧
         √((P.s0 n + Real.log n) / n) ≤ √(P.ρ n) ∧
-        P.epsMom s κ B n ≤ C * √(P.ρ n)) ∧
+        P.epsMom s κ B n ≤ s.ordC κ B ε₀ * √(P.ρ n)) ∧
       Tendsto (P.epsMom s κ B) atTop (𝓝 0) ∧ Tendsto (P.epsB s κ B ε₀) atTop (𝓝 0) := by
   obtain ⟨hρ, -, hle⟩ := orders_a hA1 hA2
   have hev := eventually_orders hA1
@@ -261,20 +266,20 @@ theorem orders_b (hA1 : P.A1) (hA2 : P.A2) {ε₀ κ B : ℝ} (hε : 0 < ε₀) 
     hρ.eventually (Iic_mem_nhds (by norm_num : (0 : ℝ) < 1 / 4))
   have hz := s.τz_pos
   have hlam := s.lamMinus_pos hε B
-  set M0 := 48 * (1 + √(s.τx ^ 2 + κ) * (B + s.τz⁻¹)) with hM0
+  set M0 := 48 * (1 + √(s.τx ^ 2 + κ) * (B + s.τz⁻¹)) with hM0_def
   have hM0 : 0 ≤ M0 := by positivity
-  set c := 2 * √s.ω / s.lamMinus ε₀ B
+  set c := 2 * √s.ω / s.lamMinus ε₀ B with hc_def
   have hc : 0 ≤ c := by positivity
-  set C := (1 + c) * M0
-  have hC : 0 ≤ C := by positivity
-  have hCM : M0 ≤ C := by nlinarith
+  have hCeq : s.ordC κ B ε₀ = (1 + c) * M0 := rfl
+  have hC : 0 ≤ s.ordC κ B ε₀ := by rw [hCeq]; positivity
+  have hCM : M0 ≤ s.ordC κ B ε₀ := by rw [hCeq]; nlinarith
   have main : ∀ᶠ n in atTop,
       (0 ≤ s.tol (P.θ n) κ B (Real.log n) 0 ∧ 0 ≤ P.epsMom s κ B n ∧
         0 ≤ P.epsB s κ B ε₀ n) ∧
       (s.tol (P.θ n) κ B (Real.log n) 0 + P.epsB s κ B ε₀ n ≤
-          C * √((P.s0 n + Real.log n) / n) ∧
+          s.ordC κ B ε₀ * √((P.s0 n + Real.log n) / n) ∧
         √((P.s0 n + Real.log n) / n) ≤ √(P.ρ n) ∧
-        P.epsMom s κ B n ≤ C * √(P.ρ n)) := by
+        P.epsMom s κ B n ≤ s.ordC κ B ε₀ * √(P.ρ n)) := by
     filter_upwards [hev, hle, hev2] with n h1 h2 h3
     obtain ⟨hL, -, -, -, hlog, -, -, hn⟩ := h1
     have hn' : (0 : ℝ) < n := by exact_mod_cast hn
@@ -290,7 +295,7 @@ theorem orders_b (hA1 : P.A1) (hA2 : P.A2) {ε₀ κ B : ℝ} (hε : 0 < ε₀) 
     have hb : P.epsB s κ B ε₀ n = c * s.tol (P.θ n) κ B (Real.log n) 0 := by
       simp only [epsB, c]; ring
     have hU : ∀ U ∈ (P.θ n).calU (P.sbar n),
-        s.tol (P.θ n) κ B (Real.log n) (U \ (P.θ n).supp).card ≤ C * √(P.ρ n) := by
+        s.tol (P.θ n) κ B (Real.log n) (U \ (P.θ n).supp).card ≤ s.ordC κ B ε₀ * √(P.ρ n) := by
       intro U hU
       have hk := (Truth.mem_calU.1 hU).2
       have := s.tol_le (P.θ n) (κ := κ) hB (hu _ hk).1 (hu _ hk).2 (by linarith)
@@ -302,14 +307,14 @@ theorem orders_b (hA1 : P.A1) (hA2 : P.A2) {ε₀ κ B : ℝ} (hε : 0 < ε₀) 
       exact this
     refine ⟨⟨he0', he0'.trans hmom0, ?_⟩, ?_, Real.sqrt_le_sqrt hr, Finset.sup'_le _ _ hU⟩
     · rw [hb]; positivity
-    · rw [hb]
+    · rw [hb, hCeq]
       calc s.tol (P.θ n) κ B (Real.log n) 0 + c * s.tol (P.θ n) κ B (Real.log n) 0
           = (1 + c) * s.tol (P.θ n) κ B (Real.log n) 0 := by ring
         _ ≤ (1 + c) * (M0 * √((P.s0 n + Real.log n) / n)) := by gcongr
-        _ = C * √((P.s0 n + Real.log n) / n) := by ring
-  have hsq : Tendsto (fun n ↦ C * √(P.ρ n)) atTop (𝓝 0) := by
-    simpa using ((Real.continuous_sqrt.tendsto 0).comp hρ).const_mul C
-  refine ⟨C, main.mono fun n h ↦ h.2, ?_, ?_⟩
+        _ = (1 + c) * M0 * √((P.s0 n + Real.log n) / n) := by ring
+  have hsq : Tendsto (fun n ↦ s.ordC κ B ε₀ * √(P.ρ n)) atTop (𝓝 0) := by
+    simpa using ((Real.continuous_sqrt.tendsto 0).comp hρ).const_mul (s.ordC κ B ε₀)
+  refine ⟨main.mono fun n h ↦ h.2, ?_, ?_⟩
   · refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsq ?_ ?_
     · exact main.mono fun n h ↦ h.1.2.1
     · exact main.mono fun n h ↦ h.2.2.2

@@ -705,7 +705,7 @@ theorem eventually_geoHyp (hA1 : P.A1) (hA2 : P.A2) {B κ r ε₀ : ℝ} {δD : 
       (P.epsMom s κ B n) := by
   obtain ⟨n0, hn0⟩ := hC1.exists
   have hB0 : 0 ≤ B := (Real.sqrt_nonneg _).trans hn0
-  obtain ⟨-, -, hmom, -⟩ := orders_b s hA1 hA2 (κ := κ) hε hB0
+  obtain ⟨-, hmom, -⟩ := orders_b s hA1 hA2 (κ := κ) hε hB0
   have hω := s.ω_pos
   have hlam := s.lamMinus_pos hε B
   have hΔ : 0 < ε₀ * s.DeltaM B r := mul_pos hε (s.DeltaM_pos hr.1)
@@ -822,7 +822,7 @@ theorem geometry_E1 (hA1 : P.A1) (hA2 : P.A2) {B κ r ε₀ CF : ℝ} {δD : ℕ
         √(sqNorm (s.bhat (s.data (P.θ n) ω) T - restr T (P.θ n).β0)) ≤ r / 2 := by
   obtain ⟨n0, hn0⟩ := hC1.exists
   have hB0 : 0 ≤ B := (Real.sqrt_nonneg _).trans hn0
-  obtain ⟨-, -, hmom, -⟩ := orders_b s hA1 hA2 (κ := κ) hε hB0
+  obtain ⟨-, hmom, -⟩ := orders_b s hA1 hA2 (κ := κ) hε hB0
   obtain ⟨hρ, -, hle⟩ := orders_a hA1 hA2
   have hlam := s.lamMinus_pos hε B
   set c := max CF 0

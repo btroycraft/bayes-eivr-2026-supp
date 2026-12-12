@@ -52,8 +52,8 @@ corollary is `Problem.varRatio`; `max_{j∉S₀} L_j²` is `Problem.maxLsq`.
   `(p : ℝ) - |S₀|`, as in `Problem.E1`.
 - **Constants.** `ε_res` uses the explicit `c₁ = fitC1` of Lemma `appB:lem:fit`. Every "`≲`" has an
   explicit constant depending only on the scales and on `κ, B, ε₀, r, C_F`: `ordC` (Lemma
-  `appB:lem:orders`(b), reproved as `orders_b_explicit` because `orders_b` only asserts that a
-  constant exists), `epsResC`, `epsMinusC`, `epsThetaC` for part (a), `2 + (1-ε₀)ατ_x²/ω` for
+  `appB:lem:orders`(b), defined in `AppB/Orders.lean`), `epsResC`, `epsMinusC`, `epsThetaC` for
+  part (a), `2 + (1-ε₀)ατ_x²/ω` for
   part (d), `6` for `Ξ ≲ log(np)` in part (f), and `c₁ = phiC1`, `c₂ = phiC2` for the corollary.
   They are larger than the constants that the paper's proof would give: in the corollary the
   denominators are bounded below by `λ₋` (the paper uses `½ε₀ατ_x²`), and
@@ -270,11 +270,6 @@ namespace Scales
 
 variable (s : Scales)
 
-/-- The explicit constant of Lemma `appB:lem:orders`(b):
-`48(1 + 2ω^{1/2}/λ₋){1 + (τ_x² + κ)^{1/2}(B + τ_z⁻¹)}`. -/
-noncomputable def ordC (κ B ε₀ : ℝ) : ℝ :=
-  (1 + 2 * √s.ω / s.lamMinus ε₀ B) * (48 * (1 + √(s.τx ^ 2 + κ) * (B + s.τz⁻¹)))
-
 /-- The constant of the bracket in `ε₋` (Lemma `appD:lem:orders`(a)):
 `αC_F^{1/2} + (2ω^{1/2} + λ₊)C`, `C = ordC`. -/
 noncomputable def bracketC (κ B ε₀ CF : ℝ) : ℝ :=
@@ -449,9 +444,8 @@ namespace Problem
 
 variable {P : Problem} {s : Scales}
 
-/-- Lemma `appB:lem:orders`(b) with its explicit constant `C = ordC`: under A1 and A2, for all
-large `n`, the tolerances `e₀(log n)`, `ε_mom`, `ε_b` are nonnegative,
-`e₀(log n) + ε_b ≤ C{(|S₀| + log n)/n}^{1/2} ≤ Cρ^{1/2}` and `ε_mom ≤ Cρ^{1/2}`.
+/-- Lemma `appB:lem:orders`(b) bundled with nonnegativity of `e₀(log n)`, `ε_mom`, `ε_b`: under A1
+and A2, for all large `n`, the tolerances are nonnegative and satisfy the `ordC` bounds.
 
 Status: proved. -/
 theorem orders_b_explicit (hA1 : P.A1) (hA2 : P.A2) {ε₀ κ B : ℝ} (hε : 0 < ε₀) (hB : 0 ≤ B) :
@@ -462,53 +456,18 @@ theorem orders_b_explicit (hA1 : P.A1) (hA2 : P.A2) {ε₀ κ B : ℝ} (hε : 0 
           s.ordC κ B ε₀ * √((P.s0 n + Real.log n) / n) ∧
         √((P.s0 n + Real.log n) / n) ≤ √(P.ρ n) ∧
         P.epsMom s κ B n ≤ s.ordC κ B ε₀ * √(P.ρ n)) := by
-  obtain ⟨hρ, -, hle⟩ := orders_a hA1 hA2
-  have hev := eventually_orders hA1
-  have hev2 : ∀ᶠ n in atTop, P.ρ n ≤ 1 / 4 :=
-    hρ.eventually (Iic_mem_nhds (by norm_num : (0 : ℝ) < 1 / 4))
-  have hz := s.τz_pos
   have hlam := s.lamMinus_pos hε B
-  set M0 := 48 * (1 + √(s.τx ^ 2 + κ) * (B + s.τz⁻¹)) with hM0
-  have hM0 : 0 ≤ M0 := by positivity
-  set c := 2 * √s.ω / s.lamMinus ε₀ B with hc_def
-  have hc : 0 ≤ c := by positivity
-  have hCdef : s.ordC κ B ε₀ = (1 + c) * M0 := rfl
-  rw [hCdef]
-  set C := (1 + c) * M0
-  have hC : 0 ≤ C := by positivity
-  have hCM : M0 ≤ C := by nlinarith
-  filter_upwards [hev, hle, hev2] with n h1 h2 h3
+  filter_upwards [eventually_orders hA1, (orders_b s hA1 hA2 (κ := κ) hε hB).1] with n h1 h2
   obtain ⟨hL, -, -, -, hlog, -, -, hn⟩ := h1
-  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  have hr : (P.s0 n + Real.log n) / n ≤ P.ρ n := by
-    rw [div_le_iff₀ hn', mul_comm]; exact h2.1
-  have hu : ∀ k ≤ P.sbar n, 0 ≤ (P.θ n).uval (Real.log n) k / n ∧
-      (P.θ n).uval (Real.log n) k / n ≤ 4 * P.ρ n := fun k hk ↦ uval_div_le hn hL hlog hk
-  have hu0 : (P.θ n).uval (Real.log n) 0 / n = 4 * ((P.s0 n + Real.log n) / n) := by
-    simp only [Truth.uval, s0, Nat.cast_zero, zero_mul, add_zero]; ring
-  have he0 : s.tol (P.θ n) κ B (Real.log n) 0 ≤ M0 * √((P.s0 n + Real.log n) / n) :=
-    s.tol_le (P.θ n) hB (hu 0 (Nat.zero_le _)).1 hu0.le (by linarith)
-  have he0' := s.tol_nonneg (P.θ n) (κ := κ) hB (hu 0 (Nat.zero_le _)).1
-  have hb : P.epsB s κ B ε₀ n = c * s.tol (P.θ n) κ B (Real.log n) 0 := by
-    simp only [epsB, c]; ring
-  have hU : ∀ U ∈ (P.θ n).calU (P.sbar n),
-      s.tol (P.θ n) κ B (Real.log n) (U \ (P.θ n).supp).card ≤ C * √(P.ρ n) := by
-    intro U hU
-    have hk := (Truth.mem_calU.1 hU).2
-    have := s.tol_le (P.θ n) (κ := κ) hB (hu _ hk).1 (hu _ hk).2 (by linarith)
-    exact this.trans (mul_le_mul_of_nonneg_right hCM (Real.sqrt_nonneg _))
+  have hu0 : 0 ≤ (P.θ n).uval (Real.log n) 0 / n := (uval_div_le hn hL hlog (Nat.zero_le _)).1
+  have he0 : 0 ≤ s.tol (P.θ n) κ B (Real.log n) 0 := s.tol_nonneg (P.θ n) hB hu0
   have hmom0 : s.tol (P.θ n) κ B (Real.log n) 0 ≤ P.epsMom s κ B n := by
     have := Finset.le_sup' (fun U ↦ s.tol (P.θ n) κ B (Real.log n) (U \ (P.θ n).supp).card)
       ((P.θ n).supp_mem_calU (P.sbar n))
     simp only [Finset.sdiff_self, Finset.card_empty] at this
     exact this
-  refine ⟨⟨he0', he0'.trans hmom0, ?_⟩, ?_, Real.sqrt_le_sqrt hr, Finset.sup'_le _ _ hU⟩
-  · rw [hb]; positivity
-  · rw [hb]
-    calc s.tol (P.θ n) κ B (Real.log n) 0 + c * s.tol (P.θ n) κ B (Real.log n) 0
-        = (1 + c) * s.tol (P.θ n) κ B (Real.log n) 0 := by ring
-      _ ≤ (1 + c) * (M0 * √((P.s0 n + Real.log n) / n)) := by gcongr
-      _ = C * √((P.s0 n + Real.log n) / n) := by ring
+  have hb0 : 0 ≤ P.epsB s κ B ε₀ n := by unfold epsB; positivity
+  exact ⟨⟨he0, he0.trans hmom0, hb0⟩, h2⟩
 
 /-- The standing assumptions of Appendix D (`app:supermodels`: A1, A2, C1, Condition
 `cond:calibration`, E1) at a fixed `n`, with the requirements that "for all large `n`" absorbs:
